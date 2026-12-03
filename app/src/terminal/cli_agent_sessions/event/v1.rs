@@ -47,6 +47,8 @@ pub(super) fn parse(body: &str) -> Option<CLIAgentEvent> {
         (None, None) => None,
         (tasks, crons) => Some(tasks.unwrap_or(0).saturating_add(crons.unwrap_or(0))),
     };
+    // The plugin sends an empty string for a field it couldn't fill.
+    let non_empty = |value: Option<String>| value.filter(|value| !value.trim().is_empty());
 
     Some(CLIAgentEvent {
         v: raw.v.unwrap_or(1),
@@ -66,6 +68,8 @@ pub(super) fn parse(body: &str) -> Option<CLIAgentEvent> {
             plugin_version: raw.plugin_version,
             error_type: raw.error_type,
             pending_background_work_count,
+            config_dir: non_empty(raw.config_dir),
+            permission_mode: non_empty(raw.permission_mode),
         },
         source: CLIAgentEventSource::RichPlugin,
     })

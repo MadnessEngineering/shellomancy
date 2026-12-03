@@ -36,13 +36,16 @@ build_payload() {
     protocol_version=$(negotiate_protocol_version)
 
     # Extract common fields from the hook input
-    local session_id cwd project
+    local session_id cwd project permission_mode
     session_id=$(echo "$input" | jq -r '.session_id // empty' 2>/dev/null)
     cwd=$(echo "$input" | jq -r '.cwd // empty' 2>/dev/null)
     project=""
     if [ -n "$cwd" ]; then
         project=$(basename "$cwd")
     fi
+    # Shellomancy (3.2+): what resuming this session after an app restart needs. The
+    # config dir is empty when Claude runs on its default one.
+    permission_mode=$(echo "$input" | jq -r '.permission_mode // empty' 2>/dev/null)
 
     # Build the payload: common fields + any extra args passed by the caller.
     # Extra args should be jq flag pairs like: --arg key "value" or --argjson key '{"a":1}'
@@ -53,8 +56,10 @@ build_payload() {
         --arg session_id "$session_id" \
         --arg cwd "$cwd" \
         --arg project "$project" \
+        --arg config_dir "${CLAUDE_CONFIG_DIR:-}" \
+        --arg permission_mode "$permission_mode" \
         "$@" \
-        '{v:$v, agent:$agent, event:$event, session_id:$session_id, cwd:$cwd, project:$project} + $ARGS.named'
+        '{v:$v, agent:$agent, event:$event, session_id:$session_id, cwd:$cwd, project:$project, config_dir:$config_dir, permission_mode:$permission_mode} + $ARGS.named'
 }
 
 # A small, display-sized subset of a tool call's input (and, for Omnispindle

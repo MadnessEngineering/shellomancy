@@ -84,6 +84,22 @@ pub struct CLIAgentSessionContext {
     /// 3.1+), for the tab's activity line. Kept apart from `tool_name`, which
     /// belongs to the permission flow.
     pub current_tool: Option<tab_text::ToolActivity>,
+    /// Shellomancy: the session's Claude config dir, from the plugin (3.2+) or read off a
+    /// transcript path. `None` until known; resuming without it uses the default one.
+    pub config_dir: Option<String>,
+    /// Shellomancy: the session's latest permission mode (plugin 3.2+).
+    pub permission_mode: Option<String>,
+}
+
+/// Shellomancy: the Claude config dir a transcript lives in.
+/// `<config_dir>/projects/<project>/<session>.jsonl` gives `<config_dir>`.
+pub(crate) fn config_dir_from_transcript_path(transcript_path: &str) -> Option<String> {
+    let projects = std::path::Path::new(transcript_path).parent()?.parent()?;
+    if projects.file_name() != Some(std::ffi::OsStr::new("projects")) {
+        return None;
+    }
+    let config_dir = projects.parent()?;
+    (!config_dir.as_os_str().is_empty()).then(|| config_dir.to_string_lossy().into_owned())
 }
 
 /// State of the rich input editor for composing a prompt to send to a CLI agent.
@@ -238,6 +254,21 @@ impl CLIAgentSession {
             .session_id
             .clone()
             .or(self.session_context.session_id.take());
+        // Shellomancy: what resuming the session after a restart needs.
+        if let Some(config_dir) = event.payload.config_dir.clone().or_else(|| {
+            event
+                .payload
+                .transcript_path
+                .as_deref()
+                .and_then(config_dir_from_transcript_path)
+        }) {
+            self.session_context.config_dir = Some(config_dir);
+        }
+        self.session_context.permission_mode = event
+            .payload
+            .permission_mode
+            .clone()
+            .or(self.session_context.permission_mode.take());
 
         // Shellomancy: the tab's todo and activity line follow every tool call.
         if let Some(touch) = &event.payload.todo {

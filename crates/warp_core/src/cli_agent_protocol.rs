@@ -35,6 +35,10 @@ pub struct CLIAgentNotification {
     pub background_task_count: Option<u32>,
     /// Session-scoped scheduled wakeups (cron, loop) pending when the agent stopped.
     pub session_cron_count: Option<u32>,
+    /// Shellomancy: the session's `CLAUDE_CONFIG_DIR`, empty when it runs on the default one.
+    pub config_dir: Option<String>,
+    /// Shellomancy: the session's permission mode (`default`, `plan`, `bypassPermissions`, ...).
+    pub permission_mode: Option<String>,
 }
 
 impl CLIAgentNotification {
@@ -56,6 +60,8 @@ impl CLIAgentNotification {
             error_type: None,
             background_task_count: None,
             session_cron_count: None,
+            config_dir: None,
+            permission_mode: None,
         }
     }
 }

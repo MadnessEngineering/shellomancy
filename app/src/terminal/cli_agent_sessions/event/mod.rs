@@ -58,6 +58,11 @@ pub struct CLIAgentEventPayload {
     /// wakes the agent again when any of them completes or fires, so a stop with pending work is
     /// a pause, not the end of the session. `None` when the plugin predates this field.
     pub pending_background_work_count: Option<u32>,
+    /// Shellomancy: the session's `CLAUDE_CONFIG_DIR` (plugin 3.2+). `None` when it runs on the
+    /// default config dir, or the plugin predates the field.
+    pub config_dir: Option<String>,
+    /// Shellomancy: the session's permission mode (plugin 3.2+), e.g. `bypassPermissions`.
+    pub permission_mode: Option<String>,
 }
 
 /// What an Omnispindle MCP call did to a todo, as the plugin reported it.

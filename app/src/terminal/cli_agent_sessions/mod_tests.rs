@@ -1555,3 +1555,83 @@ fn tool_events_drive_the_tab_activity_and_todo() {
     assert_eq!(session.session_context.active_todo, None);
     assert_eq!(session.session_context.current_tool, None);
 }
+
+#[test]
+fn parse_resume_fields() {
+    let body = r#"{"v":1,"agent":"claude","event":"prompt_submit","session_id":"abc","config_dir":"/Users/alice/.claude-work","permission_mode":"bypassPermissions"}"#;
+    let notif = parse_event(Some("warp://cli-agent"), body).unwrap();
+    assert_eq!(
+        notif.payload.config_dir.as_deref(),
+        Some("/Users/alice/.claude-work")
+    );
+    assert_eq!(
+        notif.payload.permission_mode.as_deref(),
+        Some("bypassPermissions")
+    );
+
+    // A 3.2 plugin on the default config sends empty strings; older plugins send nothing.
+    let body = r#"{"v":1,"agent":"claude","event":"stop","config_dir":"","permission_mode":""}"#;
+    let notif = parse_event(Some("warp://cli-agent"), body).unwrap();
+    assert_eq!(notif.payload.config_dir, None);
+    assert_eq!(notif.payload.permission_mode, None);
+    let body = r#"{"v":1,"agent":"claude","event":"stop"}"#;
+    let notif = parse_event(Some("warp://cli-agent"), body).unwrap();
+    assert_eq!(notif.payload.config_dir, None);
+}
+
+#[test]
+fn config_dir_from_transcript_paths() {
+    use super::config_dir_from_transcript_path;
+    assert_eq!(
+        config_dir_from_transcript_path(
+            "/Users/alice/.claude-work/projects/-Users-alice-proj/0b1c-uuid.jsonl"
+        )
+        .as_deref(),
+        Some("/Users/alice/.claude-work")
+    );
+    assert_eq!(config_dir_from_transcript_path("/tmp/t.jsonl"), None);
+    assert_eq!(config_dir_from_transcript_path("t.jsonl"), None);
+    assert_eq!(config_dir_from_transcript_path("projects/p/t.jsonl"), None);
+}
+
+#[test]
+fn resume_fields_follow_the_session() {
+    let mut session = cli_agent_session(CLIAgentSessionStatus::InProgress, true);
+
+    // An older plugin: the config dir comes off the stop event's transcript path.
+    let mut stop = rich_event(CLIAgentEventType::Stop);
+    stop.payload.transcript_path =
+        Some("/Users/alice/.claude-work/projects/-tmp-proj/abc.jsonl".to_owned());
+    session.apply_event(&stop);
+    assert_eq!(
+        session.session_context.config_dir.as_deref(),
+        Some("/Users/alice/.claude-work")
+    );
+
+    // Events without the fields keep what's known; a reported field wins.
+    let mut prompt = rich_event(CLIAgentEventType::PromptSubmit);
+    prompt.payload.permission_mode = Some("bypassPermissions".to_owned());
+    session.apply_event(&prompt);
+    session.apply_event(&rich_event(CLIAgentEventType::ToolComplete));
+    assert_eq!(
+        session.session_context.config_dir.as_deref(),
+        Some("/Users/alice/.claude-work")
+    );
+    assert_eq!(
+        session.session_context.permission_mode.as_deref(),
+        Some("bypassPermissions")
+    );
+
+    let mut prompt = rich_event(CLIAgentEventType::PromptSubmit);
+    prompt.payload.config_dir = Some("/Users/alice/.claude-home".to_owned());
+    prompt.payload.permission_mode = Some("plan".to_owned());
+    session.apply_event(&prompt);
+    assert_eq!(
+        session.session_context.config_dir.as_deref(),
+        Some("/Users/alice/.claude-home")
+    );
+    assert_eq!(
+        session.session_context.permission_mode.as_deref(),
+        Some("plan")
+    );
+}

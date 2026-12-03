@@ -57,7 +57,7 @@ MARKETPLACE_VERSION=$(jq -r '.plugins[] | select(.name == "shellomancy") | .vers
 NOTIFICATION_MATCHER=$(jq -r '.hooks.Notification[0].matcher' "$PLUGIN_DIR/hooks/hooks.json")
 PRE_TOOL_HOOK=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$PLUGIN_DIR/hooks/hooks.json")
 
-assert_eq "plugin version bumped" "3.1.0" "$PLUGIN_VERSION"
+assert_eq "plugin version bumped" "3.2.0" "$PLUGIN_VERSION"
 assert_eq "marketplace version matches plugin" "$PLUGIN_VERSION" "$MARKETPLACE_VERSION"
 assert_eq "PreToolUse runs on-pre-tool-use.sh" \
     '"${CLAUDE_PLUGIN_ROOT}/scripts/on-pre-tool-use.sh"' "$PRE_TOOL_HOOK"
@@ -86,6 +86,16 @@ PAYLOAD=$(build_payload '{}' "stop")
 assert_json_field "empty session_id" "$PAYLOAD" ".session_id" ""
 assert_json_field "empty cwd" "$PAYLOAD" ".cwd" ""
 assert_json_field "empty project" "$PAYLOAD" ".project" ""
+assert_json_field "empty permission_mode" "$PAYLOAD" ".permission_mode" ""
+
+echo ""
+echo "--- Resume fields (config dir, permission mode) ---"
+PAYLOAD=$(CLAUDE_CONFIG_DIR=/Users/alice/.claude-work build_payload \
+    '{"session_id":"s1","cwd":"/tmp/proj","permission_mode":"bypassPermissions"}' "prompt_submit")
+assert_json_field "config_dir from CLAUDE_CONFIG_DIR" "$PAYLOAD" ".config_dir" "/Users/alice/.claude-work"
+assert_json_field "permission_mode extracted" "$PAYLOAD" ".permission_mode" "bypassPermissions"
+PAYLOAD=$(unset CLAUDE_CONFIG_DIR; build_payload '{"session_id":"s1"}' "stop")
+assert_json_field "config_dir empty on the default config" "$PAYLOAD" ".config_dir" ""
 
 echo ""
 echo "--- Extra args are merged ---"
