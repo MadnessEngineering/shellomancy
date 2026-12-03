@@ -5,6 +5,7 @@ mod output;
 mod selectors;
 use std::ffi::OsString;
 use std::process::ExitCode;
+use std::time::Duration;
 
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use clap_complete::aot::Shell;
@@ -301,6 +302,11 @@ pub enum TabCommand {
     /// Move a tab into another window; whatever runs in it keeps running.
     MoveToWindow(TabMoveToWindowArgs),
 
+    // Shellomancy: polls `tab.inspect`'s agent status.
+    /// Wait until the CLI agent (such as Claude Code) in a tab finishes, e.g.
+    /// `shellomancy tab wait --tab-title api && shellomancy input send --tab-title web`.
+    Wait(TabWaitArgs),
+
     /// Close tabs.
     Close(TabCloseArgs),
 
@@ -391,6 +397,11 @@ pub enum InputCommand {
 
     /// Replace the input buffer without submitting it.
     Replace(TextTargetArgs),
+
+    // Shellomancy: `input.send`.
+    /// Submit a prompt to the CLI agent (such as Claude Code) in a tab, or press Enter on what's
+    /// already in its input box.
+    Send(InputSendArgs),
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -806,6 +817,65 @@ pub struct FileOpenArgs {
 
     #[command(flatten)]
     pub target: TargetArgs,
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct InputSendArgs {
+    /// The prompt to submit; `-` reads it from stdin. Without it, Enter submits whatever is in
+    /// the agent's input box.
+    pub text: Option<String>,
+
+    /// Send even while the agent waits on you. Its permission prompts take Enter as picking the
+    /// highlighted answer, which is usually "yes".
+    #[arg(long = "force")]
+    pub force: bool,
+
+    #[command(flatten)]
+    pub target: TargetArgs,
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct TabWaitArgs {
+    #[command(flatten)]
+    pub target: TargetArgs,
+
+    /// The state to wait for.
+    #[arg(long = "until", value_enum, default_value_t = CliAgentWaitState::Done)]
+    pub until: CliAgentWaitState,
+
+    /// How long the tab has to hold that state, so a turn that pauses and picks itself back up
+    /// doesn't count.
+    #[arg(long = "settle", value_parser = humantime::parse_duration, default_value = "60s")]
+    pub settle: Duration,
+
+    /// How often to check the tab.
+    #[arg(long = "interval", value_parser = humantime::parse_duration, default_value = "5s")]
+    pub interval: Duration,
+
+    /// Give up after this long, such as `2h`, measured on the wall clock so time asleep counts.
+    #[arg(long = "timeout", value_parser = humantime::parse_duration)]
+    pub timeout: Option<Duration>,
+}
+
+/// What `tab wait` waits for. An agent that exits counts as both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum CliAgentWaitState {
+    /// Every agent in the tab ended its turn cleanly. Failed or cancelled turns keep it waiting,
+    /// since the work isn't finished.
+    Done,
+    /// No agent in the tab is working: finished, failed, cancelled, or waiting on you.
+    Idle,
+}
+
+impl CliAgentWaitState {
+    /// Whether a tab whose `agent_status` is `status` is in this state.
+    pub fn is_reached_by(self, status: Option<&str>) -> bool {
+        match (self, status) {
+            (_, None) => true,
+            (CliAgentWaitState::Done, Some(status)) => status == "done",
+            (CliAgentWaitState::Idle, Some(status)) => status != "working",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Args)]

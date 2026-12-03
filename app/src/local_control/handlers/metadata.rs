@@ -19,6 +19,7 @@ use crate::appearance::AppearanceManager;
 use crate::drive::settings::WarpDriveSettings;
 use crate::features::FeatureFlag;
 use crate::local_control::LocalControlBridge;
+use crate::local_control::handlers::agent_input::{pane_agent_status, tab_agent_status};
 use crate::local_control::resolver::{reject_target_families, require_active_window_id_for_action};
 use crate::pane_group::{PaneGroup, PaneId};
 use crate::settings::{AISettings, CodeSettings};
@@ -467,6 +468,7 @@ pub(crate) fn tab_list(
             let glow = AgentGlowModel::as_ref(ctx)
                 .glow_for_pane_group(entry.pane_group.as_ref(ctx), ctx)
                 .map(TabGlow::name);
+            let agent_status = tab_agent_status(entry.pane_group.as_ref(ctx), ctx);
             json!({
                 "tab_id": entry.pane_group.id().to_string(),
                 "window_id": entry.window_id.to_string(),
@@ -475,6 +477,7 @@ pub(crate) fn tab_list(
                 "is_active": entry.index == entry.workspace_active_tab_index,
                 "color": entry.color.map(|color| color.to_string()),
                 "glow": glow,
+                "agent_status": agent_status,
             })
         })
         .collect::<Vec<_>>();
@@ -519,14 +522,16 @@ pub(crate) fn pane_list(
     let entries = select_pane_entries(target, ActionKind::PaneList, ctx)?;
     let mut panes = Vec::new();
     for entry in entries {
-        let (is_active, has_terminal_session) = entry.pane_group.read(ctx, |pane_group, ctx| {
-            (
-                pane_group.focused_pane_id(ctx) == entry.pane_id,
-                pane_group
-                    .terminal_view_from_pane_id(entry.pane_id, ctx)
-                    .is_some(),
-            )
-        });
+        let (is_active, has_terminal_session, agent_status) =
+            entry.pane_group.read(ctx, |pane_group, ctx| {
+                (
+                    pane_group.focused_pane_id(ctx) == entry.pane_id,
+                    pane_group
+                        .terminal_view_from_pane_id(entry.pane_id, ctx)
+                        .is_some(),
+                    pane_agent_status(pane_group, entry.pane_id, ctx),
+                )
+            });
         panes.push(json!({
             "pane_id": entry.pane_id.to_string(),
             "tab_id": entry.tab_id,
@@ -536,6 +541,7 @@ pub(crate) fn pane_list(
             "index": entry.index as u32,
             "is_active": is_active,
             "has_terminal_session": has_terminal_session,
+            "agent_status": agent_status,
         }));
     }
     Ok(json!({
@@ -793,17 +799,25 @@ fn select_tab_entries(
             "tab index",
             ErrorCode::StaleTarget,
         ),
-        Some(TabTarget::Title { .. }) => Err(ControlError::new(
-            ErrorCode::InvalidSelector,
-            format!(
-                "{} only supports active, opaque tab id, and tab index selectors",
-                action.as_str()
-            ),
-        )),
+        // Shellomancy: a title is found in any window, so a script can name the tab it means
+        // (`tab wait --tab-title api`) without knowing where that tab is.
+        Some(TabTarget::Title { title }) => explicit_matches(
+            entries
+                .into_iter()
+                .filter(|entry| {
+                    entry.pane_group.read(ctx, |pane_group, ctx| {
+                        pane_group.display_title(ctx) == *title
+                    })
+                })
+                .collect(),
+            action,
+            "tab title",
+            ErrorCode::MissingTarget,
+        ),
     }
 }
 
-fn select_pane_entries(
+pub(super) fn select_pane_entries(
     target: &TargetSelector,
     action: ActionKind,
     ctx: &mut ModelContext<LocalControlBridge>,

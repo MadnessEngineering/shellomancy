@@ -69,6 +69,86 @@ fn parses_tab_create_launch_flags() {
     assert_eq!(err.kind(), clap::error::ErrorKind::UnknownArgument);
 }
 
+/// Shellomancy: `input send` and `tab wait`, which chain one Claude tab after another.
+#[test]
+fn parses_input_send_and_tab_wait() {
+    let args = ControlArgs::try_parse_from([
+        "shellomancy",
+        "input",
+        "send",
+        "now the frontend",
+        "--force",
+        "--tab-title",
+        "web",
+    ])
+    .expect("input send with a prompt parses");
+    let ControlCommand::Input(InputCommand::Send(args)) = args.command else {
+        panic!("expected input send command");
+    };
+    assert_eq!(args.text.as_deref(), Some("now the frontend"));
+    assert!(args.force);
+    assert_eq!(args.target.tab_title.as_deref(), Some("web"));
+
+    let args = ControlArgs::try_parse_from(["shellomancy", "input", "send", "--tab", "7"])
+        .expect("input send without a prompt presses Enter");
+    let ControlCommand::Input(InputCommand::Send(args)) = args.command else {
+        panic!("expected input send command");
+    };
+    assert_eq!(args.text, None);
+    assert!(!args.force);
+
+    let args = ControlArgs::try_parse_from(["shellomancy", "tab", "wait", "--tab-title", "api"])
+        .expect("tab wait parses with defaults");
+    let ControlCommand::Tab(TabCommand::Wait(args)) = args.command else {
+        panic!("expected tab wait command");
+    };
+    assert_eq!(args.until, CliAgentWaitState::Done);
+    assert_eq!(args.settle, std::time::Duration::from_secs(60));
+    assert_eq!(args.interval, std::time::Duration::from_secs(5));
+    assert_eq!(args.timeout, None);
+
+    let args = ControlArgs::try_parse_from([
+        "shellomancy",
+        "tab",
+        "wait",
+        "--until",
+        "idle",
+        "--settle",
+        "0s",
+        "--timeout",
+        "2h",
+    ])
+    .expect("tab wait parses its flags");
+    let ControlCommand::Tab(TabCommand::Wait(args)) = args.command else {
+        panic!("expected tab wait command");
+    };
+    assert_eq!(args.until, CliAgentWaitState::Idle);
+    assert_eq!(args.settle, std::time::Duration::ZERO);
+    assert_eq!(
+        args.timeout,
+        Some(std::time::Duration::from_secs(2 * 60 * 60))
+    );
+
+    let err = ControlArgs::try_parse_from(["shellomancy", "tab", "wait", "--until", "soon"])
+        .expect_err("an unknown state is refused");
+    assert_eq!(err.kind(), clap::error::ErrorKind::InvalidValue);
+}
+
+#[test]
+fn tab_wait_states() {
+    use CliAgentWaitState::{Done, Idle};
+    assert!(Done.is_reached_by(Some("done")));
+    for status in ["working", "failed", "cancelled", "needs_you"] {
+        assert!(!Done.is_reached_by(Some(status)), "{status}");
+    }
+    for status in ["done", "failed", "cancelled", "needs_you"] {
+        assert!(Idle.is_reached_by(Some(status)), "{status}");
+    }
+    assert!(!Idle.is_reached_by(Some("working")));
+    assert!(Done.is_reached_by(None), "an agent that exited is done");
+    assert!(Idle.is_reached_by(None));
+}
+
 #[test]
 fn rejects_conflicting_instance_selectors() {
     let err = ControlArgs::try_parse_from([
@@ -336,6 +416,23 @@ fn renders_window_list_one_line_per_window() {
 }
 
 #[test]
+fn renders_human_readable_input_send_output() {
+    let rendered = render_human_readable_for_test(
+        ActionKind::InputSend,
+        &json!({ "sent": "text", "agent": "claude", "tab_id": "42", "agent_status": "done" }),
+    );
+    assert_eq!(
+        rendered,
+        "Sent the prompt to claude in tab 42 (it was done)"
+    );
+    let rendered = render_human_readable_for_test(
+        ActionKind::InputSend,
+        &json!({ "sent": "enter", "agent": "claude", "tab_id": "42", "agent_status": "working" }),
+    );
+    assert_eq!(rendered, "Sent Enter to claude in tab 42 (it was working)");
+}
+
+#[test]
 fn renders_human_readable_tab_create_output() {
     let rendered = render_human_readable_for_test(
         local_control::protocol::ActionKind::TabCreate,
@@ -483,6 +580,10 @@ fn retained_action_examples() -> Vec<(ActionKind, Vec<&'static str>)> {
         (
             ActionKind::InputReplace,
             vec!["warpctrl", "input", "replace", "hello"],
+        ),
+        (
+            ActionKind::InputSend,
+            vec!["warpctrl", "input", "send", "--tab-title", "api"],
         ),
         (ActionKind::ThemeList, vec!["warpctrl", "theme", "list"]),
         (ActionKind::ThemeGet, vec!["warpctrl", "theme", "get"]),
@@ -682,6 +783,7 @@ fn parsed_action_kind(command: &ControlCommand) -> Option<ActionKind> {
             TabCommand::Activate(_) => Some(ActionKind::TabActivate),
             TabCommand::Move(_) => Some(ActionKind::TabMove),
             TabCommand::MoveToWindow(_) => Some(ActionKind::TabMoveToWindow),
+            TabCommand::Wait(_) => Some(ActionKind::TabInspect),
             TabCommand::Close(_) => Some(ActionKind::TabClose),
             TabCommand::Rename(_) => Some(ActionKind::TabRename),
             TabCommand::ResetName(_) => Some(ActionKind::TabResetName),
@@ -714,6 +816,7 @@ fn parsed_action_kind(command: &ControlCommand) -> Option<ActionKind> {
         ControlCommand::Input(command) => match command {
             InputCommand::Insert(_) => Some(ActionKind::InputInsert),
             InputCommand::Replace(_) => Some(ActionKind::InputReplace),
+            InputCommand::Send(_) => Some(ActionKind::InputSend),
         },
         ControlCommand::Theme(command) => match command {
             ThemeCommand::List(_) => Some(ActionKind::ThemeList),

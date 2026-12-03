@@ -46,6 +46,42 @@ This is `tab.move_to_window`, Shellomancy's addition to the catalog; the app's t
 
 > Not yet run against a live app: covered by unit tests (the workspace move, parameter validation, the CLI's argument mapping).
 
+## Sending to a Claude tab, and waiting on one
+
+Chain one Claude session after another, so the second starts when the first finishes instead of when you remember to come back:
+
+```sh
+# in a spare tab: when "api" finishes, press Enter on the prompt already typed in "web"
+shellomancy tab wait --tab-title api && shellomancy input send --tab-title web
+
+# or hand "web" its prompt then
+shellomancy tab wait --tab-title api && shellomancy input send --tab-title web "now wire the frontend to it"
+
+# after an hour, whatever else is going on
+sleep 3600 && shellomancy input send --tab-title web
+```
+
+`input send [TEXT]` submits to the CLI agent (Claude Code, or another agent the app recognizes) in the target tab. With `TEXT` it types the prompt and presses Enter, the same way the app's agent input box does (for Claude: the text, then Enter 50 ms later). `-` reads the prompt from stdin, minus its trailing newline. Without `TEXT` it presses Enter on whatever is already in the agent's input box. A tab selector finds the tab's agent pane (the focused one if the tab has several); `--pane` picks one. Tab ids and titles are found in any window, so it works while the app is in the background. It needs the **Enabled, including running commands** mode. The app refuses:
+
+- `target_state_conflict` while the agent waits on you, since a permission prompt or question takes Enter as picking the highlighted answer, usually "yes". `--force` sends anyway.
+- `missing_target` when no agent session runs in the target.
+- `invalid_params` for a blank prompt, one over 16 KiB, or one with a carriage return or a control character other than newline and tab.
+
+`tab wait` polls the tab every `--interval` (5s) and returns once it has held the `--until` state for `--settle` (60s). Settling covers a turn that pauses and picks itself back up, and the moment right after a send, before the agent has reported the new turn: a wait started straight after `input send` first sees the old `done`.
+
+| `--until` | Returns when |
+|---|---|
+| `done` (default) | every agent in the tab ended its turn cleanly. A failed or cancelled turn keeps it waiting, since the work isn't finished |
+| `idle` | no agent in the tab is working: done, failed, cancelled, or waiting on you |
+
+An agent that exits counts as both. A tab title is looked up in every window, once; after that the tab is pinned by id after the first lookup, so reordering it or moving it to another window doesn't lose it; closing it ends the wait with an error. `--timeout 2h` gives up, with an error, after that much wall-clock time, so time asleep counts. It fails at once if the tab has no agent session. It prints status changes to stderr as it goes.
+
+Both read `agent_status`, which `tab list` and `pane list` report: `working`, `needs_you`, `done`, `failed`, `cancelled`, or null when no agent runs there. A tab reports its busiest agent's status (`working` over `needs_you` over `failed` over `cancelled` over `done`), so it reads `done` only once every agent in it has. Unlike `glow`, `done` stays `done` after you look at the tab. A freshly started Claude reads `working` until its first turn ends.
+
+A prompt sent while the agent is still starting waits in the terminal until it reads its input, then goes in whole.
+
+> **Verified live on 2026-12-03** in a `make dev` copy. Against a stand-in agent that runs the plugin's hooks and logs its input: the prompt arrived as one write, newline intact, with Enter 53 ms later; a bare send was one `\r`; sends to a session waiting on a permission were refused with nothing written, and `--force` got through; `tab wait … && input send …` chained two tabs (an 8 s turn plus 3 s settle, 12 s in all); `--timeout`, a tab with no agent, an unknown title and a duplicated title all failed as described. Against real Claude Code 2.1.284 (Haiku): a two-line prompt landed as a single prompt (checked in its transcript) and the tab read `done` afterwards while its glow was off, the tab being in view.
+
 ## Scripting modes
 
 **Settings → Scripting → warpctrl CLI** has three modes. The value lives in the macOS Keychain, not in `settings.toml`, and only the app's Settings UI can change it.
@@ -60,9 +96,9 @@ Warp ships local control disabled. Shellomancy turns it on with commands so hook
 
 ## Other actions
 
-The catalog is Warp's 84 actions plus Shellomancy's `theme.window.set`, `theme.window.clear` and `tab.move_to_window`; of Warp's, only `tab.create` changed (its new parameters). `tab.list` also reports each tab's `color` (`red`, `bright_red`, `#f97316`, or null) and `glow`, its Claude session's status glow (`working`, `needs_you`, `done`, `failed`, or null). Groups: `instance`, `app`, `capability`, `window`, `tab`, `pane`, `session`, `input`, `theme`, `appearance`, `setting`, `keybinding`, `action`, `surface`, `file`. `shellomancy action list` prints them from the running app. Some surfaces open Warp features that are off or hidden in Shellomancy (Warp Drive, agent management); expect those to do nothing useful.
+The catalog is Warp's 84 actions plus Shellomancy's `theme.window.set`, `theme.window.clear`, `tab.move_to_window` and `input.send`; of Warp's, only `tab.create` changed (its new parameters). `tab.list` also reports each tab's `color` (`red`, `bright_red`, `#f97316`, or null), `glow`, its Claude session's status glow (`working`, `needs_you`, `done`, `failed`, or null), and `agent_status` (above); `pane.list` reports each pane's `agent_status`. Groups: `instance`, `app`, `capability`, `window`, `tab`, `pane`, `session`, `input`, `theme`, `appearance`, `setting`, `keybinding`, `action`, `surface`, `file`. `shellomancy action list` prints them from the running app. Some surfaces open Warp features that are off or hidden in Shellomancy (Warp Drive, agent management); expect those to do nothing useful.
 
-`input insert` and `input replace` only stage text in the input line; they never press Enter.
+`input insert` and `input replace` only stage text in the shell's input line; they never press Enter. `input send` is the one that submits, and only to an agent.
 
 ## From Python (hooks)
 
@@ -77,6 +113,7 @@ open_tab(command="claude attach 1f8b2155", title="agent", color="cyan", focus=Fa
 open_tab(command="claude --resume 1f8b2155", window_index=1)   # into a named window
 move_tab_to_window(QUAKE)                                       # the active tab, into quake
 send("theme.set", {"theme_name": "Dracula"})    # any catalog action
+send("input.send", {"text": "carry on"}, target={"tab": {"type": "title", "title": "web"}})
 ```
 
 Or from a shell: `python3 script/shellomancy_client/shellomancy_client.py tab-create --command "…" --title agent`, or `… tab-move-to-window --quake`.

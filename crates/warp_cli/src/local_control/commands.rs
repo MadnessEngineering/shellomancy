@@ -1,12 +1,14 @@
 //! Implementations for user-facing `warpctrl` command groups.
+use std::time::SystemTime;
+
 use local_control::discovery::InstanceRecord;
 use local_control::protocol::{
     Action, ActionKind, ActionNameParams, BindingNameParams, BooleanValueParams, ColorValueParams,
-    ControlError, DirectionParams, EmptyParams, ErrorCode, FileOpenParams, KeyParams,
-    KeyValueParams, PageQueryParams, QueryParams, RenameParams, RequestEnvelope, ResizeParams,
-    SettingListParams, TabActivateParams, TabActivationMode, TabCloseMode, TabCloseParams,
-    TabCreateParams, TabMoveDestination, TabMoveToWindowParams, TextParams, ThemeNameParams,
-    WindowSelector, WindowTarget,
+    ControlError, DirectionParams, EmptyParams, ErrorCode, FileOpenParams, InputSendParams,
+    KeyParams, KeyValueParams, PageQueryParams, QueryParams, RenameParams, RequestEnvelope,
+    ResizeParams, SettingListParams, TabActivateParams, TabActivationMode, TabCloseMode,
+    TabCloseParams, TabCreateParams, TabMoveDestination, TabMoveToWindowParams, TabSelector,
+    TabTarget, TargetSelector, TextParams, ThemeNameParams, WindowSelector, WindowTarget,
 };
 use local_control::selection::select_instance;
 use serde::Serialize;
@@ -20,7 +22,7 @@ use crate::local_control::{
     InputCommand, InstanceCommand, KeybindingCommand, PaneCommand, SessionCommand, SettingCommand,
     SurfaceCommand, SurfaceOpenCommand, SurfaceOpenToggleCommand, SurfaceQueryCommand,
     SurfaceSettingsCommand, SurfaceToggleCommand, TabActivateArgs, TabCloseArgs, TabColorCommand,
-    TabCommand, TabDestinationArgs, TargetArgs, ThemeCommand, WindowCommand,
+    TabCommand, TabDestinationArgs, TabWaitArgs, TargetArgs, ThemeCommand, WindowCommand,
 };
 
 pub(super) fn run_surface_command(
@@ -161,6 +163,16 @@ fn render_human_readable(action: ActionKind, data: &serde_json::Value) -> String
         ActionKind::TabMoveToWindow => format!(
             "Moved tab to window {}",
             value_or_unknown(data, "window_id")
+        ),
+        ActionKind::InputSend => format!(
+            "Sent {} to {} in tab {} (it was {})",
+            match data["sent"].as_str() {
+                Some("text") => "the prompt",
+                _ => "Enter",
+            },
+            value_or_unknown(data, "agent"),
+            value_or_unknown(data, "tab_id"),
+            value_or_unknown(data, "agent_status")
         ),
         ActionKind::WindowList => render_window_list(data),
         _ => serde_json::to_string_pretty(data).unwrap_or_else(|_| data.to_string()),
@@ -466,6 +478,7 @@ pub(super) fn run_tab_command(
             },
             output_format,
         ),
+        TabCommand::Wait(args) => run_tab_wait(args, output_format),
         TabCommand::Close(args) => {
             let mode = tab_close_mode(&args);
             run_action_with_params(
@@ -615,6 +628,106 @@ pub(super) fn run_input_command(
             TextParams { text: args.text },
             output_format,
         ),
+        InputCommand::Send(args) => {
+            let text = match args.text.as_deref() {
+                Some("-") => Some(read_stdin_prompt()?),
+                _ => args.text,
+            };
+            run_action_with_params(
+                args.target,
+                ActionKind::InputSend,
+                InputSendParams {
+                    text,
+                    force: args.force,
+                },
+                output_format,
+            )
+        }
+    }
+}
+
+/// A heredoc or `echo` ends its prompt with a newline the agent would keep as a blank line.
+fn read_stdin_prompt() -> Result<String, ControlError> {
+    let text = std::io::read_to_string(std::io::stdin()).map_err(|err| {
+        ControlError::new(
+            ErrorCode::InvalidParams,
+            format!("cannot read the prompt from stdin: {err}"),
+        )
+    })?;
+    Ok(text.trim_end().to_owned())
+}
+
+/// Polls the tab's agent status until it holds `args.until` for `args.settle`. The tab is pinned
+/// by id after the first lookup, so reordering or moving it to another window doesn't lose it.
+fn run_tab_wait(args: TabWaitArgs, output_format: OutputFormat) -> Result<(), ControlError> {
+    let records = local_control::discovery::list_instances(&ChannelState::channel().to_string());
+    let instance = select_instance(&records, &instance_selector(&args.target))?;
+    let inspect = |target: TargetSelector| {
+        send_action(&instance, target, ActionKind::TabInspect, EmptyParams {})
+            .map(|data| data["tab"].clone())
+    };
+    let mut tab = inspect(target_selector(&args.target)?)?;
+    let tab_id = tab["tab_id"]
+        .as_str()
+        .ok_or_else(|| ControlError::new(ErrorCode::Internal, "tab.inspect returned no tab id"))?
+        .to_owned();
+    if tab["agent_status"].is_null() {
+        return Err(ControlError::new(
+            ErrorCode::MissingTarget,
+            format!("tab {tab_id} has no CLI agent session to wait on"),
+        ));
+    }
+    let pinned = TargetSelector {
+        window: None,
+        tab: Some(TabTarget::Id {
+            id: TabSelector(tab_id.clone()),
+        }),
+        pane: None,
+        session: None,
+    };
+    let narrate = matches!(output_format, OutputFormat::Pretty | OutputFormat::Text);
+    let deadline = args.timeout.map(|timeout| SystemTime::now() + timeout);
+    let mut reported = None;
+    let mut reached_since = None;
+    loop {
+        let status = tab["agent_status"].as_str().map(str::to_owned);
+        if narrate && reported.as_ref() != Some(&status) {
+            eprintln!(
+                "tab {tab_id}: {}",
+                status.as_deref().unwrap_or("agent exited")
+            );
+            reported = Some(status.clone());
+        }
+        if args.until.is_reached_by(status.as_deref()) {
+            let since = *reached_since.get_or_insert_with(SystemTime::now);
+            if since.elapsed().unwrap_or_default() >= args.settle {
+                break;
+            }
+        } else {
+            reached_since = None;
+        }
+        if deadline.is_some_and(|deadline| SystemTime::now() >= deadline) {
+            return Err(ControlError::new(
+                ErrorCode::TargetStateConflict,
+                format!(
+                    "gave up waiting: tab {tab_id} is still {}",
+                    status.as_deref().unwrap_or("settling")
+                ),
+            ));
+        }
+        std::thread::sleep(args.interval);
+        tab = inspect(pinned.clone())?;
+    }
+    match output_format {
+        OutputFormat::Json => write_json(&tab),
+        OutputFormat::Ndjson => write_json_line(&tab),
+        OutputFormat::Pretty | OutputFormat::Text => {
+            println!(
+                "Tab {tab_id} is {}",
+                tab["agent_status"].as_str().unwrap_or("without its agent")
+            );
+            Ok(())
+        }
     }
 }
 
@@ -887,15 +1000,7 @@ fn run_action_with_params<T: Serialize>(
     let records = local_control::discovery::list_instances(&ChannelState::channel().to_string());
     let target = target_selector(&args)?;
     let instance = select_instance(&records, &selector)?;
-    let mut request = RequestEnvelope::new(Action::with_params(action, params)?);
-    request.target = target;
-    let response = local_control::client::send_request(&instance, &request)?;
-    let local_control::protocol::ControlResponse::Ok { data } = response.response else {
-        return Err(ControlError::new(
-            ErrorCode::Internal,
-            "local-control request failed without an error payload",
-        ));
-    };
+    let data = send_action(&instance, target, action, params)?;
     match output_format {
         OutputFormat::Json => write_json(&data),
         OutputFormat::Ndjson => write_json_line(&data),
@@ -904,6 +1009,24 @@ fn run_action_with_params<T: Serialize>(
             Ok(())
         }
     }
+}
+
+fn send_action<T: Serialize>(
+    instance: &InstanceRecord,
+    target: TargetSelector,
+    action: ActionKind,
+    params: T,
+) -> Result<serde_json::Value, ControlError> {
+    let mut request = RequestEnvelope::new(Action::with_params(action, params)?);
+    request.target = target;
+    let response = local_control::client::send_request(instance, &request)?;
+    let local_control::protocol::ControlResponse::Ok { data } = response.response else {
+        return Err(ControlError::new(
+            ErrorCode::Internal,
+            "local-control request failed without an error payload",
+        ));
+    };
+    Ok(data)
 }
 
 fn parse_json_value_or_string(value: String) -> serde_json::Value {

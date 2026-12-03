@@ -10,7 +10,7 @@ use ::local_control::{
 use warpui::{Entity, ModelContext, SingletonEntity};
 
 use crate::local_control::handlers::{
-    app_state, close, metadata, metadata_config, settings_surfaces,
+    agent_input, app_state, close, metadata, metadata_config, settings_surfaces,
 };
 use crate::local_control::permissions::{
     ensure_action_allowed, ensure_feature_enabled, ensure_protocol_version,
@@ -127,6 +127,9 @@ impl LocalControlBridge {
                 &request.target,
                 ctx,
             ),
+            ActionKind::InputSend => {
+                agent_input::input_send(&self.instance_id, &request.target, &request.action, ctx)
+            }
             ActionKind::TabRename => metadata_config::tab_rename(
                 &self.instance_id,
                 &request.target,

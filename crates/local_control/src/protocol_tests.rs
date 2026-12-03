@@ -196,8 +196,9 @@ fn malformed_and_removed_action_names_are_not_deserialized() {
 
 #[test]
 fn catalog_has_upstreams_84_actions_plus_shellomancys() {
-    // Warp's 84, plus Shellomancy's theme.window.set, theme.window.clear and tab.move_to_window.
-    assert_eq!(ActionKind::ALL.len(), 87);
+    // Warp's 84, plus Shellomancy's theme.window.set, theme.window.clear, tab.move_to_window and
+    // input.send.
+    assert_eq!(ActionKind::ALL.len(), 88);
 }
 
 #[test]

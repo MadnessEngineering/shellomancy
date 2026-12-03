@@ -225,6 +225,21 @@ pub struct TextParams {
     pub text: String,
 }
 
+/// Shellomancy: parameters for `input.send`, which submits to the CLI agent (such as Claude Code)
+/// running in the target pane.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InputSendParams {
+    /// A prompt to type and submit. Without one, Enter submits whatever is in the agent's input
+    /// box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Send even while the agent waits on you. Its permission prompts and questions take Enter as
+    /// picking the highlighted answer, which is usually "yes".
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub force: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThemeNameParams {

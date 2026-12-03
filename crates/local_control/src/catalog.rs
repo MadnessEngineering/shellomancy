@@ -41,6 +41,7 @@ pub enum ActionParameterSpec {
     ColorValue,
     Direction,
     FileOpen,
+    InputSend,
     Key,
     KeyValue,
     Namespace,
@@ -232,6 +233,8 @@ define_action_catalog! {
     input {
         InputInsert => { name: "input.insert", status: Implemented, target: Input, params: Text, result: Acknowledgement },
         InputReplace => { name: "input.replace", status: Implemented, target: Input, params: Text, result: Acknowledgement },
+        // Shellomancy: submit a prompt, or press Enter, in a pane's CLI agent session.
+        InputSend => { name: "input.send", status: Implemented, target: Input, params: InputSend, result: Acknowledgement },
     }
 
     theme {

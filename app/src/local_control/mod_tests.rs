@@ -153,8 +153,9 @@ fn surface_list_rejects_target_selectors() {
 
 #[test]
 fn capabilities_advertises_the_complete_catalog() {
-    // Warp's 84 plus Shellomancy's theme.window.set, theme.window.clear and tab.move_to_window.
-    assert_eq!(capabilities().len(), 87);
+    // Warp's 84 plus Shellomancy's theme.window.set, theme.window.clear, tab.move_to_window and
+    // input.send.
+    assert_eq!(capabilities().len(), 88);
 }
 
 #[test]
@@ -311,6 +312,34 @@ fn tab_move_to_window_requires_a_destination() {
             params,
         })
         .expect_err("a missing or unknown destination is refused");
+        assert_eq!(err.code, ErrorCode::InvalidParams);
+    }
+}
+
+#[test]
+fn input_send_takes_optional_text_and_force() {
+    for params in [
+        serde_json::json!({}),
+        serde_json::json!({ "text": "carry on" }),
+        serde_json::json!({ "force": true }),
+        serde_json::json!({ "text": "yes", "force": true }),
+    ] {
+        validate_action_params(&Action {
+            kind: ActionKind::InputSend,
+            params,
+        })
+        .expect("text and force are both optional");
+    }
+
+    for params in [
+        serde_json::json!({ "text": 3 }),
+        serde_json::json!({ "submit": false }),
+    ] {
+        let err = validate_action_params(&Action {
+            kind: ActionKind::InputSend,
+            params,
+        })
+        .expect_err("a wrong-typed or unknown field is refused");
         assert_eq!(err.code, ErrorCode::InvalidParams);
     }
 }
