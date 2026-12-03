@@ -1,7 +1,7 @@
-use settings::Setting as _;
 use std::collections::HashMap;
-use warpui::fonts::FamilyId;
 
+use settings::Setting as _;
+use warpui::fonts::FamilyId;
 use warpui::{
     AddSingletonModel, AppContext, AssetProvider, Entity, ModelContext, SingletonEntity, WindowId,
 };

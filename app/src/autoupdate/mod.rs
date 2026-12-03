@@ -1144,8 +1144,9 @@ pub fn is_incoming_version_past_current(version: Option<&str>) -> bool {
 /// Shellomancy checks on its own only when Settings > Account allows it;
 /// Check for updates always works. Warp's channels always poll.
 fn automatic_checks_allowed(ctx: &AppContext) -> bool {
-    use crate::settings::madness_sync::MadnessSyncSettings;
     use settings::Setting as _;
+
+    use crate::settings::madness_sync::MadnessSyncSettings;
 
     ChannelState::channel() != Channel::Oss
         || (ctx.has_singleton_model::<MadnessSyncSettings>()

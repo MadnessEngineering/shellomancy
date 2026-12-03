@@ -8854,7 +8854,9 @@ fn test_ai_button_with_agent_mode_off_keeps_shell_input() {
         });
 
         let config = input.read(&app, |input, _| {
-            app.read_model(input.ai_input_model(), |ai_input, _| ai_input.input_config())
+            app.read_model(input.ai_input_model(), |ai_input, _| {
+                ai_input.input_config()
+            })
         });
         assert_eq!(config.input_type, InputType::Shell);
         assert!(!config.is_locked);

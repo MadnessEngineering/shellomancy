@@ -1,9 +1,7 @@
 use ::local_control::protocol::TargetSelector;
 use ::local_control::{ErrorCode, InstanceId};
-use warpui::App;
-
 use settings::Setting as _;
-use warpui::SingletonEntity as _;
+use warpui::{App, SingletonEntity as _};
 
 use super::create_tab;
 use crate::features::FeatureFlag;
@@ -107,7 +105,11 @@ fn tab_create_with_command_queues_it_in_a_new_titled_tab() {
             assert_eq!(tab.custom_title(ctx).as_deref(), Some("agent"));
             let session = tab.active_session_view(ctx).expect("terminal session");
             // Bootstrap never completes in tests, so the command stays pending.
-            assert!(session.as_ref(ctx).has_pending_command_or_awaiting_completion(ctx));
+            assert!(
+                session
+                    .as_ref(ctx)
+                    .has_pending_command_or_awaiting_completion(ctx)
+            );
         });
     });
 }

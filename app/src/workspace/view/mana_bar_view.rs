@@ -15,7 +15,6 @@ use std::time::Duration;
 
 use ::settings::Setting;
 use parking_lot::RwLock;
-
 use pathfinder_color::ColorU;
 use warp_core::ui::Icon;
 use warpui::r#async::Timer;
@@ -39,8 +38,7 @@ use crate::editor::{
     PropagateHorizontalNavigationKeys, SingleLineEditorOptions, TextOptions,
 };
 use crate::mana_bar::api::{self, DASHBOARD_URL};
-use crate::mana_bar::git;
-use crate::mana_bar::{Fetch, List, ManaBar, ManaBarEvent, ProjectKey};
+use crate::mana_bar::{Fetch, List, ManaBar, ManaBarEvent, ProjectKey, git};
 use crate::settings::madness_sync::{MadnessSyncSettings, TodoOpenTarget, TodoSort};
 use crate::settings_view::{SettingsSection, flags};
 use crate::ui_components::buttons::icon_button;

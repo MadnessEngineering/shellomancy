@@ -15,6 +15,8 @@ mod changelog_model;
 mod chip_configurator;
 mod cloud_object;
 mod code;
+#[cfg(not(target_family = "wasm"))]
+mod code_maps;
 mod code_review;
 mod coding_entrypoints;
 mod coding_panel_enablement_state;
@@ -39,21 +41,17 @@ mod external_secrets;
 mod font_fallback;
 mod global_resource_handles;
 mod gpu_state;
+mod grimoire;
 mod input_classifier;
 mod interval_timer;
 mod linear;
 #[cfg(feature = "local_fs")]
 mod local_control;
-#[cfg(not(target_family = "wasm"))]
-mod code_maps;
-#[cfg(not(target_family = "wasm"))]
-mod spell_todo;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod login_item;
 mod madness_account;
 mod madness_sync;
 mod mana_bar;
-mod grimoire;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-mod login_item;
 mod menu;
 mod modal;
 mod network;
@@ -80,6 +78,8 @@ mod search_bar;
 mod server;
 mod session_management;
 mod shell_indicator;
+#[cfg(not(target_family = "wasm"))]
+mod spell_todo;
 mod suggestions;
 mod system;
 mod tab;

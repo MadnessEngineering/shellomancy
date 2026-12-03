@@ -11,9 +11,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::madness_account::{MADNESS_API_ROOT, error_reason};
-
 pub use crate::madness_account::TODO_URL_ROOT;
+use crate::madness_account::{MADNESS_API_ROOT, error_reason};
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// How much of the output's tail to send.
 const OUTPUT_TAIL_CHARS: usize = 4000;

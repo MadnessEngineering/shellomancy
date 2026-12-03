@@ -5,7 +5,11 @@ use crate::features::FeatureFlag;
 
 fn assert_loopback(raw: &str) {
     let url = Url::parse(raw).unwrap_or_else(|err| panic!("{raw} should parse: {err}"));
-    assert_eq!(url.host_str(), Some("127.0.0.1"), "{raw} must stay on loopback");
+    assert_eq!(
+        url.host_str(),
+        Some("127.0.0.1"),
+        "{raw} must stay on loopback"
+    );
 }
 
 #[test]
@@ -25,7 +29,10 @@ fn offline_server_config_never_points_at_warp() {
         "{} {} {}",
         server.server_root_url, server.rtc_server_url, oz.oz_root_url
     );
-    assert!(!all.contains("warp.dev"), "offline config leaked a Warp host: {all}");
+    assert!(
+        !all.contains("warp.dev"),
+        "offline config leaked a Warp host: {all}"
+    );
 }
 
 #[test]
@@ -57,13 +64,19 @@ fn offline_disabled_features_drop_oz_cloud_but_keep_third_party_cli_agents() {
         FeatureFlag::AgentView,
         FeatureFlag::AIContextMenuEnabled,
     ] {
-        assert!(OFFLINE_DISABLED_FEATURES.contains(&flag), "{flag:?} should be off");
+        assert!(
+            OFFLINE_DISABLED_FEATURES.contains(&flag),
+            "{flag:?} should be off"
+        );
     }
     // Claude Code / Codex running inside the terminal must keep working.
     for flag in [
         FeatureFlag::CLIAgentRichInput,
         FeatureFlag::CtrlCCancelsThirdPartyHarness,
     ] {
-        assert!(!OFFLINE_DISABLED_FEATURES.contains(&flag), "{flag:?} must stay on");
+        assert!(
+            !OFFLINE_DISABLED_FEATURES.contains(&flag),
+            "{flag:?} must stay on"
+        );
     }
 }
