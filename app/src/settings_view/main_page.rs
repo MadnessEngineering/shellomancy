@@ -47,7 +47,9 @@ use crate::madness_account::{MADNESS_KEYS_URL, MadnessAccount, MadnessAccountSta
 use crate::madness_sync::{SettingsSync, SyncStatus};
 use crate::server::ids::ServerId;
 use crate::settings::cloud_preferences::CloudPreferencesSettings;
-use crate::settings::madness_sync::{MadnessSyncSettings, TodoOpenTarget, TodoSort};
+use crate::settings::madness_sync::{
+    MadnessSyncSettings, ResurrectSessions, TodoOpenTarget, TodoSort,
+};
 use crate::workspace::WorkspaceAction;
 use crate::workspaces::update_manager::TeamUpdateManager;
 use crate::workspaces::user_workspaces::UserWorkspaces;
@@ -144,6 +146,8 @@ pub enum MainPageAction {
     SetTodoOpenTarget(TodoOpenTarget),
     /// Shellomancy: the order of the Mana Bar's todos.
     SetTodoSort(TodoSort),
+    /// Shellomancy: what happens to Claude sessions that were running when the app closed.
+    SetResurrectSessions(ResurrectSessions),
     /// Shellomancy: whether the Mana Bar's Log mixes in git commits.
     ToggleLogCommits,
     /// Shellomancy: whether it checks GitHub for releases on its own.
@@ -302,6 +306,15 @@ impl TypedActionView for MainSettingsPageView {
                 });
                 ctx.notify();
             }
+            MainPageAction::SetResurrectSessions(choice) => {
+                let choice = *choice;
+                MadnessSyncSettings::handle(ctx).update(ctx, |settings, ctx| {
+                    if let Err(err) = settings.resurrect_sessions.set_value(choice, ctx) {
+                        log::warn!("Failed to set what happens to Claude sessions: {err:?}");
+                    }
+                });
+                ctx.notify();
+            }
             MainPageAction::SetTodoSort(sort) => {
                 let sort = *sort;
                 MadnessSyncSettings::handle(ctx).update(ctx, |settings, ctx| {
@@ -403,6 +416,7 @@ impl MainSettingsPageView {
             widgets.push(Box::new(MadnessAccountWidget::default()));
             widgets.push(Box::new(MadnessSettingsSyncWidget::default()));
             widgets.push(Box::new(TodoOpenTargetWidget::default()));
+            widgets.push(Box::new(ResurrectSessionsWidget::default()));
             widgets.push(Box::new(AutomaticUpdatesWidget::default()));
             widgets.push(Box::new(DividerWidget {}));
         } else {
@@ -1246,6 +1260,82 @@ impl SettingsWidget for TodoOpenTargetWidget {
                 .with_child(
                     Container::new(log_commits_row)
                         .with_margin_top(12.)
+                        .finish(),
+                )
+                .finish(),
+        )
+        .with_margin_top(16.)
+        .finish()
+    }
+}
+
+/// Shellomancy: what happens, on launch, to the Claude sessions that were running when the app
+/// last closed, as three buttons.
+#[derive(Default)]
+struct ResurrectSessionsWidget {
+    buttons: [MouseStateHandle; ResurrectSessions::ALL.len()],
+}
+
+impl SettingsWidget for ResurrectSessionsWidget {
+    type View = MainSettingsPageView;
+
+    fn search_terms(&self) -> &str {
+        "claude sessions resume resurrect restart restore ledger agent tabs quit crash reboot"
+    }
+
+    fn render(
+        &self,
+        _view: &Self::View,
+        appearance: &Appearance,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let theme = appearance.theme();
+        let ui = appearance.ui_builder();
+        let current = *MadnessSyncSettings::as_ref(app).resurrect_sessions.value();
+        let mut choices = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
+        for (choice, mouse) in ResurrectSessions::ALL.iter().zip(&self.buttons) {
+            let choice = *choice;
+            let variant = if choice == current {
+                ButtonVariant::Accent
+            } else {
+                ButtonVariant::Secondary
+            };
+            choices.add_child(
+                Container::new(
+                    ui.button(variant, mouse.clone())
+                        .with_text_label(madness_themes::t(choice.voice_key()).to_owned())
+                        .build()
+                        .on_click(move |ctx, _, _| {
+                            ctx.dispatch_typed_action(MainPageAction::SetResurrectSessions(choice));
+                        })
+                        .finish(),
+                )
+                .with_margin_right(6.)
+                .finish(),
+            );
+        }
+        let label = ui
+            .span(madness_themes::t("shellomancy.settings.ledger.title").to_owned())
+            .build()
+            .finish();
+        let note = ui
+            .wrappable_text(
+                madness_themes::t("shellomancy.settings.ledger.note").to_owned(),
+                true,
+            )
+            .with_style(UiComponentStyles {
+                font_color: Some(theme.sub_text_color(theme.background()).into_solid()),
+                ..Default::default()
+            })
+            .build()
+            .finish();
+        Container::new(
+            Flex::column()
+                .with_child(label)
+                .with_child(Container::new(note).with_margin_top(4.).finish())
+                .with_child(
+                    Container::new(choices.finish())
+                        .with_margin_top(8.)
                         .finish(),
                 )
                 .finish(),

@@ -2270,6 +2270,18 @@ impl PaneGroup {
             .map(|pane| pane.id())
     }
 
+    /// Shellomancy: the persistent UUID of the terminal pane showing `terminal_view_id`, if
+    /// it's in this group.
+    pub fn terminal_session_uuid_for_view(
+        &self,
+        terminal_view_id: EntityId,
+        ctx: &AppContext,
+    ) -> Option<Vec<u8>> {
+        let pane_id = self.find_pane_id_for_terminal_view(terminal_view_id, ctx)?;
+        self.terminal_session_by_id(pane_id)
+            .map(TerminalPane::session_uuid)
+    }
+
     /// Iterate over the code editors in this pane group.
     pub fn code_panes<'a>(
         &'a self,

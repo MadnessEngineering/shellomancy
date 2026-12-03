@@ -76,6 +76,8 @@ mod reward_view;
 mod safe_triangle;
 mod search_bar;
 mod server;
+#[cfg(not(target_family = "wasm"))]
+mod session_ledger;
 mod session_management;
 mod shell_indicator;
 #[cfg(not(target_family = "wasm"))]
@@ -2340,6 +2342,9 @@ pub(crate) fn initialize_app(
     // loads metadata.
     ctx.add_singleton_model(|_| RestoredAgentConversations::new());
     ctx.add_singleton_model(|_| CLIAgentSessionsModel::new());
+    // Shellomancy: remembers each pane's Claude session, to offer it back after a restart.
+    #[cfg(not(target_family = "wasm"))]
+    ctx.add_singleton_model(session_ledger::SessionLedger::new);
     // ActiveAgentViewsModel is used to track active agent conversations and notify listeners when they change.
     ctx.add_singleton_model(|_| ActiveAgentViewsModel::new());
     ctx.add_singleton_model(AgentNotificationsModel::new);
@@ -2787,6 +2792,11 @@ pub(crate) fn app_callbacks(
             );
         })),
         on_will_terminate: Some(Box::new(move |ctx| {
+            // Shellomancy: the shells are about to be killed. The Claude sessions they take down
+            // stay in the session ledger, to be offered back on the next launch.
+            #[cfg(not(target_family = "wasm"))]
+            session_ledger::SessionLedger::handle(ctx).update(ctx, |ledger, _| ledger.freeze());
+
             NotebookManager::handle(ctx).update(ctx, |manager, ctx| {
                 // Notebooks are only saved periodically, so ensure that any pending changes have
                 // been sent to the writer thread before terminating.
@@ -3226,6 +3236,15 @@ fn launch(ctx: &mut warpui::AppContext, app_state: Option<AppState>, launch_mode
             IntervalTimer::handle(ctx).update(ctx, |timer, _| {
                 timer.mark_interval_end("WINDOWS_CREATED");
             });
+
+            // Shellomancy: with the panes back, offer back the Claude sessions that were
+            // running in them when the app last closed.
+            #[cfg(not(target_family = "wasm"))]
+            if matches!(launch_mode, LaunchMode::App { .. }) {
+                session_ledger::SessionLedger::handle(ctx).update(ctx, |ledger, ctx| {
+                    ledger.after_restore(ctx);
+                });
+            }
 
             // TODO(ben): We should skip this for LaunchMode::Test.
             #[cfg(any(target_os = "macos", target_os = "windows"))]

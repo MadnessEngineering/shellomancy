@@ -1,0 +1,10 @@
+[
+ {"key": "shellomancy.ledger.offerOne", "standard": "A Claude session was still running when Shellomancy closed.", "shellomancer": "A Claude familiar was still at work when Shellomancy closed."},
+ {"key": "shellomancy.ledger.offerMany", "standard": "{{count}} Claude sessions were still running when Shellomancy closed.", "shellomancer": "{{count}} Claude familiars were still at work when Shellomancy closed."},
+ {"key": "shellomancy.ledger.resurrect", "standard": "Resume", "shellomancer": "Resurrect"},
+ {"key": "shellomancy.settings.ledger.title", "standard": "Claude sessions after a restart", "shellomancer": "Familiars after a restart"},
+ {"key": "shellomancy.settings.ledger.note", "standard": "Claude sessions that were running when Shellomancy closed (an update, a crash, a reboot) can come back with claude --resume in the same pane: the conversation, not work that was mid-flight. Ask offers them in a toast; Always resumes them right away.", "shellomancer": "Familiars that were at work when Shellomancy closed (an update, a crash, a reboot) can be raised again with claude --resume in the same pane: the conversation, not work that was mid-flight. Ask offers them in a toast; Always raises them right away."},
+ {"key": "shellomancy.settings.ledger.ask", "standard": "Ask", "shellomancer": "Ask"},
+ {"key": "shellomancy.settings.ledger.always", "standard": "Always", "shellomancer": "Always"},
+ {"key": "shellomancy.settings.ledger.never", "standard": "Never", "shellomancer": "Never"}
+]

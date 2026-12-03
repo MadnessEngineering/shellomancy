@@ -109,6 +109,50 @@ impl TodoSort {
     }
 }
 
+/// What happens, on launch, to the Claude sessions that were running when Shellomancy last
+/// closed (see `crate::session_ledger`).
+#[derive(
+    Debug,
+    Copy,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    Default,
+    JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(
+    description = "What happens to Claude sessions that were running when Shellomancy closed.",
+    rename_all = "snake_case"
+)]
+pub enum ResurrectSessions {
+    /// A toast offers them back.
+    #[default]
+    Ask,
+    /// They resume in their panes without asking.
+    Always,
+    /// They stay where they ended.
+    Never,
+}
+
+impl ResurrectSessions {
+    pub const ALL: [ResurrectSessions; 3] = [
+        ResurrectSessions::Ask,
+        ResurrectSessions::Always,
+        ResurrectSessions::Never,
+    ];
+
+    pub fn voice_key(self) -> &'static str {
+        match self {
+            ResurrectSessions::Ask => "shellomancy.settings.ledger.ask",
+            ResurrectSessions::Always => "shellomancy.settings.ledger.always",
+            ResurrectSessions::Never => "shellomancy.settings.ledger.never",
+        }
+    }
+}
+
 define_settings_group!(MadnessSyncSettings, settings: [
     enabled: MadnessSettingsSyncEnabled {
         type: bool,
@@ -164,6 +208,17 @@ define_settings_group!(MadnessSyncSettings, settings: [
         storage_key: "MadnessTodoOpenTarget",
         toml_path: "madness.todo_open_target",
         description: "Where a todo opens from the Mana Bar: in_place, browser or agent_tab.",
+    },
+    resurrect_sessions: MadnessResurrectSessions {
+        type: ResurrectSessions,
+        default: ResurrectSessions::Ask,
+        supported_platforms: SupportedPlatforms::DESKTOP,
+        sync_to_cloud: SyncToCloud::Never,
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        storage_key: "MadnessResurrectSessions",
+        toml_path: "madness.resurrect_sessions",
+        description: "What happens to Claude sessions that were running when Shellomancy closed: ask, always (resume them in their panes) or never.",
     },
     todo_sort: MadnessTodoSort {
         type: TodoSort,

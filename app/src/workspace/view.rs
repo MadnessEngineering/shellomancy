@@ -25031,6 +25031,23 @@ impl TypedActionView for Workspace {
                     ctx,
                 );
             }
+            ResurrectClaudeSessions => {
+                #[cfg(not(target_family = "wasm"))]
+                {
+                    let tabs = crate::session_ledger::SessionLedger::handle(ctx)
+                        .update(ctx, |ledger, ctx| ledger.resurrect(ctx));
+                    for tab in tabs {
+                        self.add_terminal_tab_with_startup_command(
+                            Some(tab.command),
+                            tab.cwd,
+                            tab.title,
+                            None,
+                            false,
+                            ctx,
+                        );
+                    }
+                }
+            }
             ChangeCursor(cursor) => self.change_cursor(*cursor, ctx),
             ToggleErrorUnderlining => self.toggle_error_underlining(ctx),
             ToggleSyntaxHighlighting => self.toggle_syntax_highlighting(ctx),

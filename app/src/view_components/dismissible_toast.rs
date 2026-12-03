@@ -263,7 +263,15 @@ impl<A: Action + Clone> TypedActionView for DismissibleToastStack<A> {
     fn handle_action(&mut self, action: &Self::Action, ctx: &mut ViewContext<Self>) {
         match action {
             DismissibleToastAction::ClickDismissButton(uuid) => {
+                let on_dismiss = self
+                    .toasts
+                    .iter()
+                    .find(|toast| toast.uuid == *uuid)
+                    .and_then(|toast| toast.dismissible_toast.on_dismiss.clone());
                 self.dismiss_toast_by_uuid(uuid, ctx);
+                if let Some(on_dismiss) = on_dismiss {
+                    on_dismiss(ctx);
+                }
             }
             DismissibleToastAction::ClickBody(uuid) => {
                 if let Some(index) = self.toasts.iter().position(|t| t.uuid == *uuid) {
@@ -410,6 +418,9 @@ pub struct DismissibleToast<A: Action + Clone> {
     action_button: Option<ViewHandle<ActionButton>>,
     /// Optional callback invoked when the toast body is clicked.
     pub(crate) on_body_click: Option<OnBodyClickCallback<A>>,
+    /// Shellomancy: optional callback invoked when the close button is clicked, for a toast
+    /// whose × is an answer ("no thanks") rather than just "hide this".
+    pub(crate) on_dismiss: Option<OnBodyClickCallback<A>>,
 }
 
 pub enum ToastType {
@@ -428,6 +439,7 @@ impl<A: Action + Clone> DismissibleToast<A> {
             object_id: Default::default(),
             action_button: Default::default(),
             on_body_click: None,
+            on_dismiss: None,
         }
     }
 
@@ -472,6 +484,15 @@ impl<A: Action + Clone> DismissibleToast<A> {
         F: Fn(&mut ViewContext<DismissibleToastStack<A>>) + 'static,
     {
         self.on_body_click = Some(Rc::new(callback));
+        self
+    }
+
+    /// Shellomancy: sets a callback for when the close button is clicked.
+    pub fn with_on_dismiss<F>(mut self, callback: F) -> Self
+    where
+        F: Fn(&mut ViewContext<DismissibleToastStack<A>>) + 'static,
+    {
+        self.on_dismiss = Some(Rc::new(callback));
         self
     }
 
