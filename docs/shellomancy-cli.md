@@ -44,7 +44,9 @@ Exactly one destination: `--quake` (opens the quake window around the tab when i
 
 This is `tab.move_to_window`, Shellomancy's addition to the catalog; the app's tab right-click menu (**Move to window**) and **⌥F3** (active tab to the quake window and back) do the same thing.
 
-> Not yet run against a live app: covered by unit tests (the workspace move, parameter validation, the CLI's argument mapping).
+The moved tab becomes the active tab of the window it lands in. Unlike `input send` and `tab wait`, a `--tab-title` here is only looked up in the source window: while the app is in the background there is no active window, so name one (`--window-index 0 --tab-title spark-a`) or the app refuses with `ambiguous_target`.
+
+> **Run live on 2026-12-03** in the installed app: two Claude Code tabs moved from the quake window to a regular one with `--window-index 0 --tab-title … --to-window 1`. They kept their tab ids, colors and `agent_status`, and their Claude sessions kept running (checked by eye in the tabs, not in the transcripts). `--new-window`, `--quake` and the refusals are covered by unit tests only.
 
 ## Sending to a Claude tab, and waiting on one
 
