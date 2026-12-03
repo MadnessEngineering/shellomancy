@@ -170,6 +170,27 @@ fn the_next_launch_offers_what_has_a_transcript() {
 }
 
 #[test]
+fn resuming_crosses_the_sessions_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("session_ledger.json");
+    let mut ledger = ledger_in(dir.path());
+    ledger.note(
+        EntityId::new(),
+        "aa11".to_owned(),
+        &context(ID, "/Users/alice/proj", None),
+    );
+
+    let home = home_with_transcripts(&[ID]);
+    let mut next_run = ledger_in(dir.path());
+    next_run.collect_offers(ResurrectSessions::Always, Some(home.path()));
+    let taken = next_run.take_offers();
+    assert_eq!(taken.keys().collect::<Vec<_>>(), ["aa11"]);
+    assert!(next_run.offers.is_empty());
+    // A resume that fails leaves nothing to retry on the launch after.
+    assert!(load(&path).is_empty());
+}
+
+#[test]
 fn never_offers_nothing_and_clears_the_ledger() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("session_ledger.json");

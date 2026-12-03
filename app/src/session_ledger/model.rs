@@ -299,11 +299,16 @@ impl SessionLedger {
             .map(default_config_dirs)
             .unwrap_or_default();
         let mut tabs = Vec::new();
-        for (pane, entry) in std::mem::take(&mut self.offers) {
+        for (pane, entry) in self.take_offers() {
             if let Some((_, terminal_view)) = find_pane(&pane, ctx) {
-                let pwd = terminal_view.as_ref(ctx).pwd_if_local(ctx);
+                // A shell still starting up hasn't reported its folder. It opens in its
+                // restored one, which is where its session started, so that needs no `cd`.
+                let pane_cwd = terminal_view
+                    .as_ref(ctx)
+                    .pwd_if_local(ctx)
+                    .or_else(|| entry.cwd.clone());
                 if let Some(command) =
-                    resume_command(&entry, pwd.as_deref().map(Path::new), &defaults)
+                    resume_command(&entry, pane_cwd.as_deref().map(Path::new), &defaults)
                 {
                     terminal_view.update(ctx, |view, ctx| {
                         view.execute_command_or_set_pending(&command, ctx);
@@ -331,6 +336,18 @@ impl SessionLedger {
             });
         }
         tabs
+    }
+
+    /// Takes the sessions on offer to resume them, crossing them off the ledger. One that comes
+    /// back writes itself down again through its own events; one that fails isn't retried on
+    /// every launch.
+    fn take_offers(&mut self) -> BTreeMap<String, LedgerEntry> {
+        let offers = std::mem::take(&mut self.offers);
+        if !offers.is_empty() {
+            self.entries.retain(|pane, _| !offers.contains_key(pane));
+            self.save();
+        }
+        offers
     }
 
     /// Opens `tabs` in the active window, or else the first one.
