@@ -12,6 +12,18 @@ The app bundle carries a wrapper at `Shellomancy.app/Contents/Resources/bin/shel
 
 `shellomancy --help` and `shellomancy <group> --help` list everything. Help text uses the name you invoked, so an alias such as `madsh` reads naturally.
 
+### Tab completion
+
+```sh
+shellomancy completions --install          # your current shell; or name one: zsh, bash, fish
+```
+
+This writes a small loader where the shell looks for completions: for zsh, Homebrew's `share/zsh/site-functions` or `/usr/local/share/zsh/site-functions` (both already on zsh's `fpath`), else `~/.zfunc`, which needs `fpath=(~/.zfunc $fpath)` before `compinit`; for bash, `~/.local/share/bash-completion/completions` (bash-completion 2); for fish, `~/.config/fish/completions`. `--dir` picks another directory. The loader asks the CLI for its completions the first time you press Tab in each shell (about half a second), so commands added by an update complete without installing again, and a missing CLI completes nothing. `shellomancy completions [SHELL]` without `--install` still prints the script.
+
+zsh reads completion functions only where `compinit` runs. Shellomancy sets `TERM_PROGRAM=WarpTerminal`, so a `~/.zshrc` that skips `compinit` for Warp skips it here too. Shellomancy's Tab asks your shell for completions when its bundled specs have none, which is the case for `shellomancy` itself.
+
+> Verified 2026-12-03: `--install` for zsh, bash and fish from a dev build, and the zsh loader completing `tab wa` → `tab wait` and `input se` → `input send` in a real `zsh -f -i` with `compinit`. Not yet checked in Shellomancy's own input editor.
+
 ## Opening a tab that runs a command
 
 ```sh

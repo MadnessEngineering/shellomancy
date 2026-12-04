@@ -268,9 +268,132 @@ fn parses_completion_generation_command() {
     assert!(matches!(
         args.command,
         ControlCommand::Completions {
-            shell: Some(Shell::Bash)
+            shell: Some(Shell::Bash),
+            install: false,
+            dir: None,
         }
     ));
+}
+
+#[test]
+fn parses_completion_install_and_refuses_dir_without_it() {
+    let args = ControlArgs::try_parse_from([
+        "warpctrl",
+        "completions",
+        "zsh",
+        "--install",
+        "--dir",
+        "/tmp/fn",
+    ])
+    .expect("completions --install parses");
+    assert!(matches!(
+        args.command,
+        ControlCommand::Completions {
+            shell: Some(Shell::Zsh),
+            install: true,
+            dir: Some(ref dir),
+        } if dir == std::path::Path::new("/tmp/fn")
+    ));
+    ControlArgs::try_parse_from(["warpctrl", "completions", "--dir", "/tmp/fn"])
+        .expect_err("--dir needs --install");
+}
+
+fn completion_env(
+    vars: &'static [(&'static str, &'static str)],
+) -> impl Fn(&str) -> Option<std::ffi::OsString> {
+    move |name| {
+        vars.iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| std::ffi::OsString::from(value))
+    }
+}
+
+#[test]
+fn zsh_installs_into_an_fpath_dir_it_reads_then_falls_back_to_zfunc() {
+    let env = completion_env(&[
+        ("HOME", "/Users/tinker"),
+        ("HOMEBREW_PREFIX", "/opt/homebrew"),
+    ]);
+    let dirs = install_dirs(Shell::Zsh, &env).expect("zsh has install dirs");
+    let paths = dirs
+        .iter()
+        .map(|dir| dir.path.to_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        paths,
+        [
+            "/opt/homebrew/share/zsh/site-functions",
+            "/usr/local/share/zsh/site-functions",
+            "/Users/tinker/.zfunc",
+        ]
+    );
+    assert!(
+        dirs[..2]
+            .iter()
+            .all(|dir| dir.must_exist && dir.note.is_none())
+    );
+    let fallback = dirs.last().unwrap();
+    assert!(!fallback.must_exist);
+    assert!(
+        fallback
+            .note
+            .as_deref()
+            .unwrap()
+            .contains("fpath=(~/.zfunc $fpath)")
+    );
+}
+
+#[test]
+fn bash_and_fish_install_into_their_user_completion_dirs() {
+    let env = completion_env(&[("HOME", "/Users/tinker")]);
+    let bash = install_dirs(Shell::Bash, &env).expect("bash has an install dir");
+    assert_eq!(
+        bash[0].path,
+        std::path::Path::new("/Users/tinker/.local/share/bash-completion/completions")
+    );
+    let fish = install_dirs(Shell::Fish, &env).expect("fish has an install dir");
+    assert_eq!(
+        fish[0].path,
+        std::path::Path::new("/Users/tinker/.config/fish/completions")
+    );
+
+    let env = completion_env(&[("HOME", "/Users/tinker"), ("XDG_CONFIG_HOME", "/xdg")]);
+    let fish = install_dirs(Shell::Fish, &env).expect("fish has an install dir");
+    assert_eq!(fish[0].path, std::path::Path::new("/xdg/fish/completions"));
+}
+
+#[test]
+fn completion_install_names_files_the_way_each_shell_looks_them_up() {
+    assert_eq!(
+        completion_file_name(Shell::Zsh, "shellomancy").unwrap(),
+        "_shellomancy"
+    );
+    assert_eq!(
+        completion_file_name(Shell::Bash, "shellomancy").unwrap(),
+        "shellomancy"
+    );
+    assert_eq!(
+        completion_file_name(Shell::Fish, "shellomancy").unwrap(),
+        "shellomancy.fish"
+    );
+    let err = completion_file_name(Shell::PowerShell, "shellomancy").expect_err("unsupported");
+    assert_eq!(err.code, ErrorCode::InvalidParams);
+}
+
+#[test]
+fn installed_loaders_ask_the_cli_instead_of_holding_a_copy() {
+    let zsh = completion_loader(Shell::Zsh, "shellomancy").unwrap();
+    assert!(zsh.starts_with("#compdef shellomancy\n"));
+    assert!(zsh.contains("command shellomancy completions zsh"));
+    assert!(
+        zsh.contains("[[ -n $script ]] || return 1"),
+        "an empty script must not recurse"
+    );
+    assert!(zsh.trim_end().ends_with("_shellomancy \"$@\""));
+    let bash = completion_loader(Shell::Bash, "shellomancy").unwrap();
+    assert!(bash.contains("source <(command shellomancy completions bash"));
+    let fish = completion_loader(Shell::Fish, "shellomancy").unwrap();
+    assert!(fish.contains("command shellomancy completions fish 2>/dev/null | source"));
 }
 
 #[test]

@@ -15,7 +15,7 @@ use commands::{
     run_pane_command, run_session_command, run_setting_command, run_surface_command,
     run_tab_command, run_theme_command, run_window_command,
 };
-use completions::generate_completions_to_stdout;
+use completions::run_completions;
 use output::write_control_error;
 
 use crate::agent::OutputFormat;
@@ -200,7 +200,12 @@ pub enum ControlCommand {
     #[command(subcommand)]
     Surface(SurfaceCommand),
 
-    /// Generate shell completions for your shell to stdout.
+    /// Generate shell completions for your shell to stdout, or install them.
+    ///
+    /// To install them where your shell loads completions from (zsh, bash and fish):
+    ///     shellomancy completions --install
+    ///
+    /// Or load them from your shell's startup file instead.
     ///
     /// For bash, add the following to ~/.bashrc:
     ///     source <(shellomancy completions bash)
@@ -220,6 +225,16 @@ pub enum ControlCommand {
         /// Shell to generate completions for.
         #[arg(value_enum)]
         shell: Option<Shell>,
+
+        // Shellomancy: writes a loader into the shell's completion directory.
+        /// Install them where the shell loads completions from, instead of printing them. What's
+        /// installed asks this CLI for the completions on first use, so it stays current.
+        #[arg(long = "install")]
+        install: bool,
+
+        /// Install into this directory instead of the shell's usual one.
+        #[arg(long = "dir", requires = "install", value_name = "DIR")]
+        dir: Option<std::path::PathBuf>,
     },
 }
 
@@ -1078,14 +1093,20 @@ fn run_inner(args: ControlArgs) -> Result<(), local_control::protocol::ControlEr
         ControlCommand::Keybinding(command) => run_keybinding_command(command, output_format),
         ControlCommand::File(command) => run_file_command(command, output_format),
         ControlCommand::Surface(command) => run_surface_command(command, output_format),
-        ControlCommand::Completions { shell } => generate_completions_to_stdout(shell),
+        ControlCommand::Completions {
+            shell,
+            install,
+            dir,
+        } => run_completions(shell, install, dir),
     }
 }
 
 #[cfg(test)]
 pub(crate) use commands::render_human_readable_for_test;
 #[cfg(test)]
-pub(crate) use completions::generate_completion_string;
+pub(crate) use completions::{
+    completion_file_name, completion_loader, generate_completion_string, install_dirs,
+};
 #[cfg(test)]
 pub(crate) use output::ErrorSummary;
 
