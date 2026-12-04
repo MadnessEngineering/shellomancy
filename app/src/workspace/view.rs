@@ -23761,6 +23761,13 @@ impl Workspace {
         if *tab_settings.agent_status_glow.value() {
             context.set.insert(flags::AGENT_STATUS_GLOW_FLAG);
         }
+        if app.has_singleton_model::<crate::settings::madness_sync::MadnessSyncSettings>()
+            && *crate::settings::madness_sync::MadnessSyncSettings::as_ref(app)
+                .claude_code_theme
+                .value()
+        {
+            context.set.insert(flags::CLAUDE_CODE_THEME_FLAG);
+        }
         if *tab_settings
             .show_vertical_tab_panel_in_restored_windows
             .value()

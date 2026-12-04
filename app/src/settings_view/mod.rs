@@ -588,6 +588,8 @@ pub mod flags {
     pub const PRESERVE_ACTIVE_TAB_COLOR_FLAG: &str = "Preserve_Active_Tab_Color";
     /// Shellomancy: tabs glow with their Claude session's status.
     pub const AGENT_STATUS_GLOW_FLAG: &str = "Agent_Status_Glow";
+    /// Shellomancy: a Claude Code theme follows this app's theme.
+    pub const CLAUDE_CODE_THEME_FLAG: &str = "Claude_Code_Theme";
     pub const SHOW_VERTICAL_TAB_PANEL_IN_RESTORED_WINDOWS_FLAG: &str =
         "Show_Vertical_Tab_Panel_In_Restored_Windows";
     pub const USE_LATEST_USER_PROMPT_AS_CONVERSATION_TITLE_IN_TAB_NAMES_FLAG: &str =

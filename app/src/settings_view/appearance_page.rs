@@ -428,6 +428,16 @@ pub fn init_actions_from_parent_view<T: Action + Clone>(
         flags::AGENT_STATUS_GLOW_FLAG,
     ));
 
+    // Shellomancy: the command palette's enable/disable entries for the Claude Code theme.
+    toggle_binding_pairs.push(ToggleSettingActionPair::new(
+        "Claude Code theme that follows this theme",
+        builder(SettingsAction::AppearancePageToggle(
+            AppearancePageAction::ToggleClaudeCodeTheme,
+        )),
+        context,
+        flags::CLAUDE_CODE_THEME_FLAG,
+    ));
+
     toggle_binding_pairs.push(ToggleSettingActionPair::new(
         "preserve active tab color for new tabs",
         builder(SettingsAction::AppearancePageToggle(
@@ -493,6 +503,8 @@ pub enum AppearancePageAction {
     /// Shellomancy: follow madnessinteractive.cc's colour scheme / voice.
     ToggleFollowInventoriumPalette,
     ToggleFollowInventoriumVoice,
+    /// Shellomancy: the Claude Code theme that follows this app's theme.
+    ToggleClaudeCodeTheme,
     SetCursorType(CursorDisplayType),
     SetWorkspaceDecorationVisibility(WorkspaceDecorationVisibility),
     ToggleWorkspaceDecorationVisibility,
@@ -696,6 +708,12 @@ impl TypedActionView for AppearanceSettingsPageView {
             ToggleFollowInventoriumVoice => {
                 MadnessSyncSettings::handle(ctx).update(ctx, |settings, ctx| {
                     report_if_error!(settings.follow_voice.toggle_and_save_value(ctx));
+                });
+                ctx.notify();
+            }
+            ToggleClaudeCodeTheme => {
+                MadnessSyncSettings::handle(ctx).update(ctx, |settings, ctx| {
+                    report_if_error!(settings.claude_code_theme.toggle_and_save_value(ctx));
                 });
                 ctx.notify();
             }

@@ -242,6 +242,17 @@ define_settings_group!(MadnessSyncSettings, settings: [
         toml_path: "madness.log_commits",
         description: "Whether the Mana Bar's Log mixes in the focused repo's git commits.",
     },
+    claude_code_theme: MadnessClaudeCodeTheme {
+        type: bool,
+        default: true,
+        supported_platforms: SupportedPlatforms::DESKTOP,
+        sync_to_cloud: SyncToCloud::Never,
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        storage_key: "MadnessClaudeCodeTheme",
+        toml_path: "appearance.claude_code_theme",
+        description: "Whether Shellomancy keeps a Claude Code theme named Shellomancy matched to its own theme, in each Claude config folder it sees. Pick it in Claude's /theme.",
+    },
     check_for_updates_automatically: MadnessCheckForUpdatesAutomatically {
         type: bool,
         default: false,

@@ -13,6 +13,8 @@ mod banner;
 mod billing;
 mod changelog_model;
 mod chip_configurator;
+#[cfg(not(target_family = "wasm"))]
+mod claude_theme;
 mod cloud_object;
 mod code;
 #[cfg(not(target_family = "wasm"))]
@@ -2345,6 +2347,9 @@ pub(crate) fn initialize_app(
     // Shellomancy: remembers each pane's Claude session, to offer it back after a restart.
     #[cfg(not(target_family = "wasm"))]
     ctx.add_singleton_model(session_ledger::SessionLedger::new);
+    // Shellomancy: a Claude Code theme that follows this app's theme.
+    #[cfg(not(target_family = "wasm"))]
+    ctx.add_singleton_model(claude_theme::ClaudeThemeSync::new);
     // ActiveAgentViewsModel is used to track active agent conversations and notify listeners when they change.
     ctx.add_singleton_model(|_| ActiveAgentViewsModel::new());
     ctx.add_singleton_model(AgentNotificationsModel::new);
