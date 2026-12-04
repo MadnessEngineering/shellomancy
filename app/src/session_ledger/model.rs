@@ -17,6 +17,7 @@ use crate::terminal::cli_agent_sessions::{
 };
 use crate::terminal::{CLIAgent, TerminalView};
 use crate::view_components::{DismissibleToast, ToastLink};
+use crate::workspace::util::PaneViewLocator;
 use crate::workspace::{ToastStack, WorkspaceAction, WorkspaceRegistry};
 
 /// Names the offer's toast, so resurrecting can take it down.
@@ -25,10 +26,17 @@ const OFFER_TOAST_ID: &str = "shellomancy-session-ledger-offer";
 const MAX_OFFER_TITLES: usize = 3;
 
 /// A session whose pane didn't come back, to resume in a new tab.
-pub struct ResurrectTab {
-    pub command: String,
-    pub cwd: Option<PathBuf>,
-    pub title: Option<String>,
+struct ResurrectTab {
+    command: String,
+    cwd: Option<PathBuf>,
+    title: Option<String>,
+}
+
+/// A restored pane, found by its UUID.
+struct FoundPane {
+    window_id: WindowId,
+    locator: PaneViewLocator,
+    terminal_view: ViewHandle<TerminalView>,
 }
 
 pub struct SessionLedger {
@@ -220,10 +228,7 @@ impl SessionLedger {
         }
         match setting {
             ResurrectSessions::Ask => self.show_offer(ctx),
-            ResurrectSessions::Always => {
-                let tabs = self.resurrect(ctx);
-                self.open_tabs(tabs, ctx);
-            }
+            ResurrectSessions::Always => self.resurrect(false, ctx),
             ResurrectSessions::Never => {}
         }
     }
@@ -251,7 +256,7 @@ impl SessionLedger {
         let Some(window_id) = self
             .offers
             .keys()
-            .find_map(|pane| find_pane(pane, ctx).map(|(window_id, _)| window_id))
+            .find_map(|pane| find_pane(pane, ctx).map(|found| found.window_id))
             .or_else(|| ctx.windows().active_window())
             .or_else(|| ctx.window_ids().next())
         else {
@@ -290,29 +295,41 @@ impl SessionLedger {
         self.offer_window = Some(window_id);
     }
 
-    /// Runs `claude --resume` for every session on offer whose pane came back. Sessions whose
-    /// pane didn't are returned, to resume in new tabs: the caller may be the very workspace
-    /// they'd open in, mid-update.
-    pub fn resurrect(&mut self, ctx: &mut ModelContext<Self>) -> Vec<ResurrectTab> {
+    /// The offer's Resume link. The workspace showing the toast handles the click, and while it
+    /// does it's out of its window's views, so none of its panes can be found; the sessions are
+    /// resumed once that's over.
+    pub fn resurrect_soon(&mut self, ctx: &mut ModelContext<Self>) {
+        let _ = ctx.spawn(async {}, |ledger, _, ctx| ledger.resurrect(true, ctx));
+    }
+
+    /// Runs `claude --resume` for every session on offer: in its pane when that came back, else
+    /// in a new tab where it started. With `focus` (the offer was taken up by hand), the first
+    /// one comes into view.
+    fn resurrect(&mut self, focus: bool, ctx: &mut ModelContext<Self>) {
         let defaults = dirs::home_dir()
             .as_deref()
             .map(default_config_dirs)
             .unwrap_or_default();
         let mut tabs = Vec::new();
+        let mut focus_next = focus;
         for (pane, entry) in self.take_offers() {
-            if let Some((_, terminal_view)) = find_pane(&pane, ctx) {
+            if let Some(found) = find_pane(&pane, ctx) {
                 // A shell still starting up hasn't reported its folder. It opens in its
                 // restored one, which is where its session started, so that needs no `cd`.
-                let pane_cwd = terminal_view
+                let pane_cwd = found
+                    .terminal_view
                     .as_ref(ctx)
                     .pwd_if_local(ctx)
                     .or_else(|| entry.cwd.clone());
                 if let Some(command) =
                     resume_command(&entry, pane_cwd.as_deref().map(Path::new), &defaults)
                 {
-                    terminal_view.update(ctx, |view, ctx| {
+                    found.terminal_view.update(ctx, |view, ctx| {
                         view.execute_command_or_set_pending(&command, ctx);
                     });
+                    if std::mem::take(&mut focus_next) {
+                        focus_pane(&found, ctx);
+                    }
                 }
                 continue;
             }
@@ -335,7 +352,7 @@ impl SessionLedger {
                 stack.remove_toast_by_identifier(OFFER_TOAST_ID.to_owned(), window_id, ctx);
             });
         }
-        tabs
+        self.open_tabs(tabs, focus_next, ctx);
     }
 
     /// Takes the sessions on offer to resume them, crossing them off the ledger. One that comes
@@ -350,8 +367,9 @@ impl SessionLedger {
         offers
     }
 
-    /// Opens `tabs` in the active window, or else the first one.
-    fn open_tabs(&self, tabs: Vec<ResurrectTab>, ctx: &mut ModelContext<Self>) {
+    /// Opens `tabs` in the active window, or else the first one; `focus_first` brings the first
+    /// into view.
+    fn open_tabs(&self, tabs: Vec<ResurrectTab>, focus_first: bool, ctx: &mut ModelContext<Self>) {
         if tabs.is_empty() {
             return;
         }
@@ -365,13 +383,13 @@ impl SessionLedger {
             return;
         };
         workspace.update(ctx, |workspace, ctx| {
-            for tab in tabs {
+            for (index, tab) in tabs.into_iter().enumerate() {
                 workspace.add_terminal_tab_with_startup_command(
                     Some(tab.command),
                     tab.cwd,
                     tab.title,
                     None,
-                    false,
+                    focus_first && index == 0,
                     ctx,
                 );
             }
@@ -399,21 +417,43 @@ impl SessionLedger {
     }
 }
 
-/// The terminal view of the pane with this UUID (hex), in any window.
-fn find_pane(pane: &str, ctx: &AppContext) -> Option<(WindowId, ViewHandle<TerminalView>)> {
+/// The pane with this UUID (hex), in any window.
+fn find_pane(pane: &str, ctx: &AppContext) -> Option<FoundPane> {
     let uuid = hex::decode(pane).ok()?;
     WorkspaceRegistry::as_ref(ctx)
         .all_workspaces(ctx)
         .iter()
         .find_map(|(window_id, workspace)| {
-            workspace.as_ref(ctx).tab_views().find_map(|pane_group| {
-                let pane_group = pane_group.as_ref(ctx);
-                let pane_id = pane_group.find_terminal_pane_by_session_uuid(&uuid)?;
-                pane_group
-                    .terminal_view_from_pane_id(pane_id, ctx)
-                    .map(|view| (*window_id, view))
-            })
+            workspace
+                .as_ref(ctx)
+                .tab_views()
+                .find_map(|pane_group_handle| {
+                    let pane_group = pane_group_handle.as_ref(ctx);
+                    let pane_id = pane_group.find_terminal_pane_by_session_uuid(&uuid)?;
+                    let terminal_view = pane_group.terminal_view_from_pane_id(pane_id, ctx)?;
+                    Some(FoundPane {
+                        window_id: *window_id,
+                        locator: PaneViewLocator {
+                            pane_group_id: pane_group_handle.id(),
+                            pane_id,
+                        },
+                        terminal_view,
+                    })
+                })
         })
+}
+
+/// Brings a pane's window forward and focuses the pane, as a session deep link does.
+fn focus_pane(found: &FoundPane, ctx: &mut AppContext) {
+    ctx.windows().show_window_and_focus_app(found.window_id);
+    if let Some(root_view_id) = ctx.root_view_id(found.window_id) {
+        ctx.dispatch_action_for_view(
+            found.window_id,
+            root_view_id,
+            "root_view:handle_pane_navigation_event",
+            &found.locator,
+        );
+    }
 }
 
 #[cfg(test)]

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub use model::{ResurrectTab, SessionLedger};
+pub use model::SessionLedger;
 use serde::{Deserialize, Serialize};
 
 /// The ledger's file name, in the app's data dir.
