@@ -8,8 +8,8 @@ use settings::Setting;
 use warpui::{AppContext, Entity, EntityId, ModelContext, SingletonEntity, ViewHandle, WindowId};
 
 use super::{
-    LEDGER_FILE_NAME, LedgerEntry, default_config_dirs, entry_title, is_session_id, resume_command,
-    transcript_exists,
+    LEDGER_FILE_NAME, LedgerEntry, default_config_dirs, entry_title, is_session_id, launcher_of,
+    resume_command, transcript_exists,
 };
 use crate::settings::madness_sync::{MadnessSyncSettings, ResurrectSessions};
 use crate::terminal::cli_agent_sessions::{
@@ -127,7 +127,16 @@ impl SessionLedger {
                     return;
                 }
                 if let Some(pane) = self.pane_for_view(terminal_view_id, ctx) {
-                    self.note(terminal_view_id, pane, &context);
+                    // The launcher is read once per Claude process, from the command running
+                    // in its pane.
+                    let launcher = if self.noted.contains(&terminal_view_id) {
+                        None
+                    } else {
+                        running_command(terminal_view_id, ctx)
+                            .as_deref()
+                            .and_then(launcher_of)
+                    };
+                    self.note(terminal_view_id, pane, &context, launcher);
                 }
             }
             CLIAgentSessionsModelEvent::Ended {
@@ -143,9 +152,16 @@ impl SessionLedger {
     }
 
     /// Records what resuming the session in `pane` takes. The session id follows `/clear` and
-    /// `/resume`; where the session started and its permission mode are taken from the first
-    /// event of this Claude process that has them, and later events can't change them.
-    fn note(&mut self, terminal_view_id: EntityId, pane: String, context: &CLIAgentSessionContext) {
+    /// `/resume`; where the session started, its permission mode and its launcher are taken from
+    /// the first sighting of this Claude process that has them, and later events can't change
+    /// them.
+    fn note(
+        &mut self,
+        terminal_view_id: EntityId,
+        pane: String,
+        context: &CLIAgentSessionContext,
+        launcher: Option<String>,
+    ) {
         if self.frozen {
             return;
         }
@@ -176,6 +192,9 @@ impl SessionLedger {
                 .as_deref()
                 .and_then(entry_title)
                 .or_else(|| previous.and_then(|entry| entry.title.clone())),
+            launcher: previous
+                .and_then(|entry| entry.launcher.clone())
+                .or(launcher),
         };
         // A pane running Claude again isn't on offer anymore.
         self.offers.remove(&pane);
@@ -415,6 +434,29 @@ impl SessionLedger {
             log::warn!("Couldn't save the session ledger: {err}");
         }
     }
+}
+
+/// The command running in this terminal view's pane: for a Claude session, the one that
+/// started it.
+fn running_command(terminal_view_id: EntityId, ctx: &AppContext) -> Option<String> {
+    let terminal_view = WorkspaceRegistry::as_ref(ctx)
+        .all_workspaces(ctx)
+        .iter()
+        .find_map(|(_, workspace)| {
+            workspace.as_ref(ctx).tab_views().find_map(|pane_group| {
+                let pane_group = pane_group.as_ref(ctx);
+                let pane_id = pane_group.find_pane_id_for_terminal_view(terminal_view_id, ctx)?;
+                pane_group.terminal_view_from_pane_id(pane_id, ctx)
+            })
+        })?;
+    let command = terminal_view
+        .as_ref(ctx)
+        .model
+        .lock()
+        .block_list()
+        .active_block()
+        .command_to_string();
+    Some(command)
 }
 
 /// The pane with this UUID (hex), in any window.

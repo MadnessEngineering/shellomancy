@@ -2,10 +2,16 @@
 //! session, so after Shellomancy restarts (an update, a crash, a reboot) the restored pane can
 //! pick its conversation back up with `claude --resume`.
 //!
+//! A session started through a launcher of its own (an alias such as `emclau`, which picks the
+//! account and permission mode) resumes through it: `emclau --resume <id>`. Otherwise the
+//! command spells out what the session reported: `CLAUDE_CONFIG_DIR=… claude --resume <id>
+//! --permission-mode …`.
+//!
 //! Entries come from the Claude plugin's OSC 777 events, and anything that prints to a terminal
 //! can forge one of those. So nothing from an entry reaches a shell unchecked: the session id
-//! must be a UUID whose transcript is on disk, paths must be absolute and are quoted, and the
-//! permission mode must be one `claude --permission-mode` takes.
+//! must be a UUID whose transcript is on disk, paths must be absolute and are quoted, the
+//! permission mode must be one `claude --permission-mode` takes, and a launcher must be one
+//! plain word. The launcher itself comes from the pane's own command, not from an event.
 
 mod model;
 
@@ -40,6 +46,10 @@ pub struct LedgerEntry {
     /// The session's latest prompt, to word the offer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// The launcher the session was started with, when it's one of the user's own (see
+    /// [`launcher_of`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launcher: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -143,6 +153,18 @@ pub fn resume_command(
     {
         command.push_str(&format!("cd {} && ", quote_path(cwd)?));
     }
+    // The launcher sets the session up as it was started, account and permission mode
+    // included, whatever the plugin managed to report.
+    if let Some(launcher) = entry
+        .launcher
+        .as_deref()
+        .filter(|word| is_plain_launcher(word))
+    {
+        command.push_str(launcher);
+        command.push_str(" --resume ");
+        command.push_str(&entry.session_id);
+        return Some(command);
+    }
     if let Some(config_dir) = entry.config_dir.as_deref().map(Path::new)
         && !default_config_dirs.iter().any(|dir| dir == config_dir)
     {
@@ -159,6 +181,40 @@ pub fn resume_command(
         command.push_str(mode);
     }
     Some(command)
+}
+
+/// The launcher in the command that started a session, when resuming through it would
+/// reproduce the start: one plain word other than `claude` itself, such as an alias that sets
+/// `CLAUDE_CONFIG_DIR` and a permission mode. Resume arguments are set aside first, so a session
+/// that was itself resumed (`emclau --resume <id>`) keeps its launcher. A command with anything
+/// else in it (flags, a prompt, an environment assignment) has none.
+pub fn launcher_of(command: &str) -> Option<String> {
+    let mut words = shlex::split(command)?.into_iter();
+    let mut kept = Vec::new();
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "--resume" | "-r" | "--session-id" => {
+                words.next();
+            }
+            "--continue" | "-c" => {}
+            _ if word.starts_with("--resume=") || word.starts_with("--session-id=") => {}
+            _ => kept.push(word),
+        }
+    }
+    match kept.as_slice() {
+        [word] if word != "claude" && is_plain_launcher(word) => Some(word.clone()),
+        _ => None,
+    }
+}
+
+/// A word that names a command and can do nothing else on a command line.
+fn is_plain_launcher(word: &str) -> bool {
+    word.chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_alphanumeric() || first == '_')
+        && word
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '+'))
 }
 
 /// An absolute path, quoted for the shell. `None` for a relative path or one holding a control

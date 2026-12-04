@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::{
-    LedgerEntry, default_config_dirs, entry_title, is_session_id, load, resume_command, save,
-    transcript_exists,
+    LedgerEntry, default_config_dirs, entry_title, is_session_id, launcher_of, load,
+    resume_command, save, transcript_exists,
 };
 
 const ID: &str = "0b1c2d3e-4f50-4617-8899-aabbccddeeff";
@@ -15,7 +15,64 @@ fn entry() -> LedgerEntry {
         config_dir: None,
         permission_mode: None,
         title: None,
+        launcher: None,
     }
+}
+
+#[test]
+fn a_launcher_is_one_plain_word_of_the_users_own() {
+    assert_eq!(launcher_of("emclau").as_deref(), Some("emclau"));
+    assert_eq!(launcher_of("  emclau  ").as_deref(), Some("emclau"));
+    // A session resumed through its launcher keeps it.
+    assert_eq!(
+        launcher_of(&format!("emclau --resume {ID}")).as_deref(),
+        Some("emclau")
+    );
+    assert_eq!(
+        launcher_of(&format!("emclau --resume={ID}")).as_deref(),
+        Some("emclau")
+    );
+    assert_eq!(launcher_of("yolo -c").as_deref(), Some("yolo"));
+
+    // `claude` itself, or a launch with more to it, has none: the reported fields say more.
+    assert_eq!(launcher_of("claude"), None);
+    assert_eq!(launcher_of(&format!("claude --resume {ID}")), None);
+    assert_eq!(launcher_of("claude --model opus"), None);
+    assert_eq!(launcher_of("emclau 'fix the build'"), None);
+    assert_eq!(launcher_of("CLAUDE_CONFIG_DIR=/x claude"), None);
+    assert_eq!(launcher_of("~/bin/claude-work"), None);
+    assert_eq!(launcher_of("a;b"), None);
+    assert_eq!(launcher_of("$(touch pwned)"), None);
+    assert_eq!(launcher_of(""), None);
+}
+
+#[test]
+fn a_session_with_a_launcher_resumes_through_it() {
+    let entry = LedgerEntry {
+        config_dir: Some("/Users/alice/claude-work".to_owned()),
+        permission_mode: Some("bypassPermissions".to_owned()),
+        launcher: Some("emclau".to_owned()),
+        ..entry()
+    };
+    let command = resume_command(&entry, Some(Path::new("/Users/alice/proj")), &defaults());
+    assert_eq!(
+        command.as_deref(),
+        Some(format!("emclau --resume {ID}").as_str())
+    );
+    let command = resume_command(&entry, Some(Path::new("/tmp")), &defaults()).unwrap();
+    assert_eq!(
+        command,
+        format!("cd /Users/alice/proj && emclau --resume {ID}")
+    );
+
+    // A launcher that isn't a plain word, say from an edited ledger file, is passed over.
+    let tampered = LedgerEntry {
+        launcher: Some("emclau; touch pwned".to_owned()),
+        ..entry
+    };
+    let command =
+        resume_command(&tampered, Some(Path::new("/Users/alice/proj")), &defaults()).unwrap();
+    assert!(command.starts_with("CLAUDE_CONFIG_DIR=/Users/alice/claude-work claude --resume"));
 }
 
 fn defaults() -> Vec<PathBuf> {

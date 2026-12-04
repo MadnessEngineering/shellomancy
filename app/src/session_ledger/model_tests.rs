@@ -43,7 +43,7 @@ fn a_session_is_written_down_and_crossed_off_when_it_ends() {
 
     let mut session = context(ID, "/Users/alice/proj", Some("bypassPermissions"));
     session.query = Some("fix the ledger".to_owned());
-    ledger.note(view, "aa11".to_owned(), &session);
+    ledger.note(view, "aa11".to_owned(), &session, None);
     let saved = load(&path);
     let entry = &saved["aa11"];
     assert_eq!(entry.session_id, ID);
@@ -65,11 +65,12 @@ fn where_it_started_and_its_mode_stick_for_the_process() {
         view,
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", Some("bypassPermissions")),
+        None,
     );
     // /clear gives a new session id; the process, its start dir and its mode stay.
     let mut later = context(OTHER_ID, "/Users/alice/proj/sub", Some("plan"));
     later.config_dir = Some("/Users/alice/claude-work".to_owned());
-    ledger.note(view, "aa11".to_owned(), &later);
+    ledger.note(view, "aa11".to_owned(), &later, None);
     let entry = &ledger.entries["aa11"];
     assert_eq!(entry.session_id, OTHER_ID);
     assert_eq!(entry.cwd.as_deref(), Some("/Users/alice/proj"));
@@ -81,10 +82,27 @@ fn where_it_started_and_its_mode_stick_for_the_process() {
 
     // A new Claude process in the same pane learns them afresh.
     ledger.process_started(view);
-    ledger.note(view, "aa11".to_owned(), &later);
+    ledger.note(view, "aa11".to_owned(), &later, None);
     let entry = &ledger.entries["aa11"];
     assert_eq!(entry.cwd.as_deref(), Some("/Users/alice/proj/sub"));
     assert_eq!(entry.permission_mode.as_deref(), Some("plan"));
+}
+
+#[test]
+fn the_launcher_sticks_for_the_process() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut ledger = ledger_in(dir.path());
+    let view = EntityId::new();
+    let session = context(ID, "/Users/alice/proj", None);
+
+    ledger.note(view, "aa11".to_owned(), &session, Some("emclau".to_owned()));
+    ledger.note(view, "aa11".to_owned(), &session, None);
+    assert_eq!(ledger.entries["aa11"].launcher.as_deref(), Some("emclau"));
+
+    // A new Claude process in the pane brings its own.
+    ledger.process_started(view);
+    ledger.note(view, "aa11".to_owned(), &session, None);
+    assert_eq!(ledger.entries["aa11"].launcher, None);
 }
 
 #[test]
@@ -96,11 +114,13 @@ fn a_mode_reported_late_is_still_taken() {
         view,
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
     ledger.note(
         view,
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", Some("acceptEdits")),
+        None,
     );
     assert_eq!(
         ledger.entries["aa11"].permission_mode.as_deref(),
@@ -116,6 +136,7 @@ fn ids_that_are_not_session_ids_are_ignored() {
         EntityId::new(),
         "aa11".to_owned(),
         &context("$(touch pwned)", "/Users/alice/proj", None),
+        None,
     );
     assert!(ledger.entries.is_empty());
 }
@@ -130,6 +151,7 @@ fn quitting_keeps_the_sessions_its_shells_take_down() {
         view,
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
 
     ledger.freeze();
@@ -146,11 +168,13 @@ fn the_next_launch_offers_what_has_a_transcript() {
         EntityId::new(),
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
     ledger.note(
         EntityId::new(),
         "bb22".to_owned(),
         &context(OTHER_ID, "/Users/alice/proj", None),
+        None,
     );
 
     // The next launch reads the file back; only `ID` has a transcript.
@@ -165,6 +189,7 @@ fn the_next_launch_offers_what_has_a_transcript() {
         EntityId::new(),
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
     assert!(next_run.offers.is_empty());
 }
@@ -178,6 +203,7 @@ fn resuming_crosses_the_sessions_off() {
         EntityId::new(),
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
 
     let home = home_with_transcripts(&[ID]);
@@ -199,6 +225,7 @@ fn never_offers_nothing_and_clears_the_ledger() {
         EntityId::new(),
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
 
     let home = home_with_transcripts(&[ID]);
@@ -217,6 +244,7 @@ fn declining_drops_the_offered_sessions_only() {
         EntityId::new(),
         "aa11".to_owned(),
         &context(ID, "/Users/alice/proj", None),
+        None,
     );
 
     let home = home_with_transcripts(&[ID]);
@@ -227,6 +255,7 @@ fn declining_drops_the_offered_sessions_only() {
         EntityId::new(),
         "cc33".to_owned(),
         &context(OTHER_ID, "/Users/alice/proj", None),
+        None,
     );
     next_run.decline();
     assert!(next_run.offers.is_empty());
