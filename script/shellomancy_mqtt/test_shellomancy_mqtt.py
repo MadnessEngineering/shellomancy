@@ -208,7 +208,7 @@ class TodoCommandTest(unittest.TestCase):
             client=self.client,
             clock=lambda: NOW,
             mad_root=self.root,
-            claude_dirs=[self.tmp / "other-config", self.claude_dir],
+            claude_config_dir=None,
             todo_key=TODO_KEY,
         )
 
@@ -249,12 +249,6 @@ class TodoCommandTest(unittest.TestCase):
         reply = self.command({"todo_id": TODO_ID, "project": "inventorium"})
         self.assertEqual(reply["error"]["code"], "not_configured")
         self.assertEqual(self.client.calls, [])
-
-    def test_claude_dirs_are_the_env_one_then_home(self):
-        home = Path(os.path.expanduser("~/.claude"))
-        self.assertEqual(bridge_mod.default_claude_dirs({}), [home])
-        self.assertEqual(bridge_mod.default_claude_dirs({"CLAUDE_CONFIG_DIR": "/x/cfg"}), [Path("/x/cfg"), home])
-        self.assertEqual(bridge_mod.default_claude_dirs({"CLAUDE_CONFIG_DIR": str(home)}), [home])
 
     def test_key_lookup_needs_a_long_enough_key(self):
         path = self.tmp / "todo_bridge.key"
@@ -318,7 +312,22 @@ class TodoCommandTest(unittest.TestCase):
             self.assertEqual(reply["error"]["code"], "invalid_params", bad)
         self.assertEqual(self.client.calls, [])
 
+    def test_a_config_dir_is_passed_to_the_tab(self):
+        self.bridge.claude_config_dir = self.tmp / "work config"
+        self.command({"todo_id": TODO_ID, "project": "inventorium"})
+        self.assertTrue(self.opened()["command"].startswith(f"CLAUDE_CONFIG_DIR='{self.tmp}/work config' claude --session-id {TODO_ID} "))
+
+    def test_config_dir_lookup_order(self):
+        home = Path(os.path.expanduser("~/.claude"))
+        self.assertIsNone(bridge_mod.default_todo_config_dir({}))
+        self.assertEqual(bridge_mod.default_todo_config_dir({"CLAUDE_CONFIG_DIR": "/a"}), Path("/a"))
+        self.assertEqual(bridge_mod.default_todo_config_dir({"CLAUDE_CONFIG_DIR": "/a", "SHELLOMANCY_TODO_CONFIG_DIR": "/b"}), Path("/b"))
+        self.assertEqual(bridge_mod.claude_dirs_for(None), [home])
+        self.assertEqual(bridge_mod.claude_dirs_for(Path("/a")), [Path("/a"), home])
+        self.assertEqual(bridge_mod.claude_dirs_for(home), [home])
+
     def test_existing_session_resumes_where_it_started(self):
+        self.bridge.claude_config_dir = self.claude_dir
         started_in = self.root / "projects/common/odd_name"
         transcript = self.claude_dir / "projects" / "-some-slug" / f"{TODO_ID}.jsonl"
         transcript.parent.mkdir(parents=True)
@@ -331,7 +340,7 @@ class TodoCommandTest(unittest.TestCase):
         reply = self.command({"todo_id": TODO_ID, "project": "inventorium"})
 
         tab = self.opened()
-        self.assertEqual(tab["command"], f"claude --resume {TODO_ID}")
+        self.assertEqual(tab["command"], f"CLAUDE_CONFIG_DIR={self.claude_dir} claude --resume {TODO_ID}")
         self.assertEqual(tab["cwd"], str(started_in))
         self.assertEqual(reply["data"]["cwd_source"], "session")
         self.assertTrue(reply["data"]["resumed"])

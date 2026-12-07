@@ -33,8 +33,10 @@ Environment: MADNESS_MQTT_HOST / MADNESS_MQTT_PORT, else ~/.mad/mqtt.env (shared
 by the Madness tools), else localhost:1883 (the eaws broker is on 4140),
 DeNa (device name, default macbook), SHELLOMANCY_MQTT_POLL (seconds, default 5),
 SEAT_OF_MADNESS (the lab root `todo` resolves folders under, default
-~/lab/madness_interactive), CLAUDE_CONFIG_DIR (`todo` looks for an existing
-session there and in ~/.claude), SHELLOMANCY_TODO_KEY or
+~/lab/madness_interactive), SHELLOMANCY_TODO_CONFIG_DIR, else CLAUDE_CONFIG_DIR
+(the Claude config a `todo` tab runs with, passed as CLAUDE_CONFIG_DIR=… since
+the tab's shell doesn't inherit the bridge's; neither set: plain `claude`, i.e.
+~/.claude; existing sessions are looked for there and in ~/.claude), SHELLOMANCY_TODO_KEY or
 ~/.mad/shellomancy/todo_bridge.key (the shared `todo` signing key, at least
 32 characters; without one `todo` replies not_configured).
 
@@ -46,6 +48,7 @@ import hmac
 import json
 import os
 import re
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -165,11 +168,23 @@ def default_mad_root(environ=os.environ) -> Path:
     return Path(environ.get("SEAT_OF_MADNESS") or os.path.expanduser("~/lab/madness_interactive"))
 
 
-def default_claude_dirs(environ=os.environ) -> List[Path]:
-    """CLAUDE_CONFIG_DIR, then ~/.claude: a tab's shell may not see the bridge's CLAUDE_CONFIG_DIR."""
-    dirs = [Path(environ["CLAUDE_CONFIG_DIR"])] if environ.get("CLAUDE_CONFIG_DIR") else []
+def default_todo_config_dir(environ=os.environ) -> Optional[Path]:
+    """The Claude config a `todo` tab runs with; None runs plain `claude` (~/.claude)."""
+    value = environ.get("SHELLOMANCY_TODO_CONFIG_DIR") or environ.get("CLAUDE_CONFIG_DIR")
+    return Path(os.path.expanduser(value)) if value else None
+
+
+def claude_dirs_for(config_dir: Optional[Path]) -> List[Path]:
+    """Where to look for an existing session: the tab's config dir, then ~/.claude."""
     home = Path(os.path.expanduser("~/.claude"))
-    return dirs + [home] if home not in dirs else dirs
+    return [config_dir, home] if config_dir and config_dir != home else [home]
+
+
+def claude_launch(config_dir: Optional[Path]) -> str:
+    return f"CLAUDE_CONFIG_DIR={shlex.quote(str(config_dir))} claude" if config_dir else "claude"
+
+
+_FROM_ENV = object()
 
 
 class Bridge:
@@ -182,7 +197,7 @@ class Bridge:
         client=shellomancy_client,
         clock: Callable[[], float] = time.time,
         mad_root: Optional[Path] = None,
-        claude_dirs: Optional[List[Path]] = None,
+        claude_config_dir: Any = _FROM_ENV,
         todo_key: Optional[str] = None,
     ):
         self.device = device
@@ -191,7 +206,7 @@ class Bridge:
         self.client = client
         self.clock = clock
         self.mad_root = mad_root or default_mad_root()
-        self.claude_dirs = claude_dirs or default_claude_dirs()
+        self.claude_config_dir = default_todo_config_dir() if claude_config_dir is _FROM_ENV else claude_config_dir
         self.todo_key = todo_key
         self._used_sigs: Dict[str, float] = {}
         self._last_state: Optional[Dict[str, Any]] = None
@@ -288,16 +303,17 @@ class Bridge:
 
         id8 = todo_id[:8]
         cwd, cwd_source = resolve_project_dir(project, relative_path, self.mad_root)
-        transcript = find_claude_session(todo_id, self.claude_dirs)
+        transcript = find_claude_session(todo_id, claude_dirs_for(self.claude_config_dir))
         if transcript is not None:
-            # Resume where the session started, or --resume won't find it.
+            # Resume where the session started and with the config it was saved under
+            # (<config>/projects/<slug>/<id>.jsonl), or --resume won't find it.
             earlier = session_cwd(transcript)
             if earlier and os.path.isdir(earlier):
                 cwd, cwd_source = Path(earlier), "session"
-            command = f"claude --resume {todo_id}"
+            command = f"{claude_launch(transcript.parents[2])} --resume {todo_id}"
         else:
             prompt = f"Work Omnispindle todo {todo_id}: read it with get_todo, then plan before editing."
-            command = f"claude --session-id {todo_id} '{prompt}'"
+            command = f"{claude_launch(self.claude_config_dir)} --session-id {todo_id} '{prompt}'"
         if cwd_source == "fallback":
             # project matched PROJECT_RE, so it is safe inside single quotes.
             command = f"echo '⌂ no folder found for project {project}; set its relative_path in Inventorium' && {command}"
