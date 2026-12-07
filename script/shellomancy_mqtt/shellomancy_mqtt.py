@@ -33,8 +33,8 @@ Environment: MADNESS_MQTT_HOST / MADNESS_MQTT_PORT, else ~/.mad/mqtt.env (shared
 by the Madness tools), else localhost:1883 (the eaws broker is on 4140),
 DeNa (device name, default macbook), SHELLOMANCY_MQTT_POLL (seconds, default 5),
 SEAT_OF_MADNESS (the lab root `todo` resolves folders under, default
-~/lab/madness_interactive), CLAUDE_CONFIG_DIR (where `todo` looks for an
-existing session, default ~/.claude), SHELLOMANCY_TODO_KEY or
+~/lab/madness_interactive), CLAUDE_CONFIG_DIR (`todo` looks for an existing
+session there and in ~/.claude), SHELLOMANCY_TODO_KEY or
 ~/.mad/shellomancy/todo_bridge.key (the shared `todo` signing key, at least
 32 characters; without one `todo` replies not_configured).
 
@@ -117,10 +117,11 @@ def resolve_project_dir(project: str, relative_path: Optional[str], root: Path) 
     return root, "fallback"
 
 
-def find_claude_session(session_id: str, config_dir: Path) -> Optional[Path]:
+def find_claude_session(session_id: str, config_dirs: List[Path]) -> Optional[Path]:
     """The transcript of an existing Claude session with this id, if there is one."""
-    for transcript in sorted((config_dir / "projects").glob(f"*/{session_id}.jsonl")):
-        return transcript
+    for config_dir in config_dirs:
+        for transcript in sorted((config_dir / "projects").glob(f"*/{session_id}.jsonl")):
+            return transcript
     return None
 
 
@@ -164,8 +165,11 @@ def default_mad_root(environ=os.environ) -> Path:
     return Path(environ.get("SEAT_OF_MADNESS") or os.path.expanduser("~/lab/madness_interactive"))
 
 
-def default_claude_dir(environ=os.environ) -> Path:
-    return Path(environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
+def default_claude_dirs(environ=os.environ) -> List[Path]:
+    """CLAUDE_CONFIG_DIR, then ~/.claude: a tab's shell may not see the bridge's CLAUDE_CONFIG_DIR."""
+    dirs = [Path(environ["CLAUDE_CONFIG_DIR"])] if environ.get("CLAUDE_CONFIG_DIR") else []
+    home = Path(os.path.expanduser("~/.claude"))
+    return dirs + [home] if home not in dirs else dirs
 
 
 class Bridge:
@@ -178,7 +182,7 @@ class Bridge:
         client=shellomancy_client,
         clock: Callable[[], float] = time.time,
         mad_root: Optional[Path] = None,
-        claude_dir: Optional[Path] = None,
+        claude_dirs: Optional[List[Path]] = None,
         todo_key: Optional[str] = None,
     ):
         self.device = device
@@ -187,7 +191,7 @@ class Bridge:
         self.client = client
         self.clock = clock
         self.mad_root = mad_root or default_mad_root()
-        self.claude_dir = claude_dir or default_claude_dir()
+        self.claude_dirs = claude_dirs or default_claude_dirs()
         self.todo_key = todo_key
         self._used_sigs: Dict[str, float] = {}
         self._last_state: Optional[Dict[str, Any]] = None
@@ -238,9 +242,25 @@ class Bridge:
         focus = payload.get("focus", True)
         if not isinstance(focus, bool):
             raise CommandError("invalid_params", "focus must be true or false")
-        return self.client.open_tab(
-            command=f"claude attach {id8}", cwd=cwd, title=title, color=color, focus=focus
-        )
+        return self._open_tab(command=f"claude attach {id8}", cwd=cwd, title=title, color=color, focus=focus)
+
+    def _open_tab(self, **kwargs) -> Dict[str, Any]:
+        """open_tab, into a window of our choosing when the app has no active one.
+
+        A command from MQTT usually arrives while Shellomancy is in the background, and then
+        tab.create refuses with ambiguous_target. Use the first ordinary (non-quake) window,
+        else the first window of any kind.
+        """
+        try:
+            return self.client.open_tab(**kwargs)
+        except shellomancy_client.ShellomancyError as err:
+            if err.code != "ambiguous_target":
+                raise
+            windows = self.client.send("window.list", {}).get("windows", [])
+            ordered = sorted(windows, key=lambda w: (bool(w.get("is_quake")), w.get("index", 0)))
+            if not ordered:
+                raise
+            return self.client.open_tab(window_id=str(ordered[0]["window_id"]), **kwargs)
 
     def _todo(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         todo_id = payload.get("todo_id")
@@ -268,7 +288,7 @@ class Bridge:
 
         id8 = todo_id[:8]
         cwd, cwd_source = resolve_project_dir(project, relative_path, self.mad_root)
-        transcript = find_claude_session(todo_id, self.claude_dir)
+        transcript = find_claude_session(todo_id, self.claude_dirs)
         if transcript is not None:
             # Resume where the session started, or --resume won't find it.
             earlier = session_cwd(transcript)
@@ -283,7 +303,7 @@ class Bridge:
             command = f"echo '⌂ no folder found for project {project}; set its relative_path in Inventorium' && {command}"
         title = title or f"{'⌂ ' if cwd_source == 'fallback' else ''}{project} · {id8}"
 
-        data = self.client.open_tab(command=command, cwd=str(cwd), title=title, color=color, focus=focus)
+        data = self._open_tab(command=command, cwd=str(cwd), title=title, color=color, focus=focus)
         return dict(data, todo_id=todo_id, cwd=str(cwd), cwd_source=cwd_source, resumed=transcript is not None)
 
     def _check_todo_sig(self, payload: Dict[str, Any], todo_id: str, project: str, relative_path: Optional[str]) -> None:

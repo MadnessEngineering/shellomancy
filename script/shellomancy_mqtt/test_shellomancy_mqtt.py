@@ -27,6 +27,8 @@ class FakeClient:
         self.instances = [{"instance_id": "inst_a", "pid": 1, "started_at": "t0", "app_version": None}]
         self.tabs = {"inst_a": [{"tab_id": "t1", "index": 0, "is_active": True}]}
         self.fail_with = None
+        self.fail_once = None
+        self.windows = []
 
     def list_instances(self):
         return list(self.instances)
@@ -41,12 +43,17 @@ class FakeClient:
         self.calls.append(("open_tab", kwargs))
         if self.fail_with:
             raise ShellomancyError(self.fail_with, "refused")
+        if self.fail_once:
+            code, self.fail_once = self.fail_once, None
+            raise ShellomancyError(code, "refused")
         return {"created": True, "command_queued": True}
 
     def send(self, action, params=None, target=None, instance=None):
         self.calls.append(("send", action, params, target, instance))
         if action == "tab.list":
             return {"tabs": self.tabs.get(instance["instance_id"], [])}
+        if action == "window.list":
+            return {"windows": list(self.windows)}
         return {"ok": True}
 
 
@@ -102,6 +109,27 @@ class BridgeTest(unittest.TestCase):
             reply = self.command("attach", dict(payload, session_id="1f8b2155"))
             self.assertEqual(reply["error"]["code"], "invalid_params", payload)
         self.assertEqual(self.client.calls, [])
+
+    def test_with_no_active_window_the_tab_goes_to_the_first_ordinary_window(self):
+        self.client.fail_once = "ambiguous_target"
+        self.client.windows = [
+            {"window_id": "0", "index": 0, "is_quake": True},
+            {"window_id": "2", "index": 2, "is_quake": False},
+            {"window_id": "1", "index": 1, "is_quake": False},
+        ]
+        reply = self.command("attach", {"session_id": "1f8b2155"})
+
+        self.assertTrue(reply["ok"], reply)
+        opens = [call[1] for call in self.client.calls if call[0] == "open_tab"]
+        self.assertEqual(len(opens), 2)
+        self.assertNotIn("window_id", opens[0])
+        self.assertEqual(opens[1]["window_id"], "1")
+        self.assertEqual(opens[1]["command"], "claude attach 1f8b2155")
+
+    def test_no_windows_at_all_relays_the_refusal(self):
+        self.client.fail_once = "ambiguous_target"
+        reply = self.command("attach", {"session_id": "1f8b2155"})
+        self.assertEqual(reply["error"]["code"], "ambiguous_target")
 
     def test_app_errors_are_relayed(self):
         self.client.fail_with = "insufficient_permissions"
@@ -180,7 +208,7 @@ class TodoCommandTest(unittest.TestCase):
             client=self.client,
             clock=lambda: NOW,
             mad_root=self.root,
-            claude_dir=self.claude_dir,
+            claude_dirs=[self.tmp / "other-config", self.claude_dir],
             todo_key=TODO_KEY,
         )
 
@@ -221,6 +249,12 @@ class TodoCommandTest(unittest.TestCase):
         reply = self.command({"todo_id": TODO_ID, "project": "inventorium"})
         self.assertEqual(reply["error"]["code"], "not_configured")
         self.assertEqual(self.client.calls, [])
+
+    def test_claude_dirs_are_the_env_one_then_home(self):
+        home = Path(os.path.expanduser("~/.claude"))
+        self.assertEqual(bridge_mod.default_claude_dirs({}), [home])
+        self.assertEqual(bridge_mod.default_claude_dirs({"CLAUDE_CONFIG_DIR": "/x/cfg"}), [Path("/x/cfg"), home])
+        self.assertEqual(bridge_mod.default_claude_dirs({"CLAUDE_CONFIG_DIR": str(home)}), [home])
 
     def test_key_lookup_needs_a_long_enough_key(self):
         path = self.tmp / "todo_bridge.key"

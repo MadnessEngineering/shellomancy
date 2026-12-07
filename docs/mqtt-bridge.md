@@ -2,7 +2,7 @@
 
 [`script/shellomancy_mqtt/shellomancy_mqtt.py`](../script/shellomancy_mqtt/shellomancy_mqtt.py) connects a running Shellomancy to the workshop's MQTT broker. It publishes what Shellomancy has open and accepts a small, fixed set of commands. It is a separate process that talks to the app through the [control API](shellomancy-cli.md), so the app itself has no MQTT code.
 
-> **Verified live on 2026-10-31** against a running Shellomancy and the workshop broker on eaws: the retained state listed the instance and its tabs, and a `focus` command over MQTT switched the active tab and replied `ok`. `attach` has been tested end to end only with a fake app (it would open a tab running `claude attach` on a real session). `todo` (added 2026-12-07) has unit tests only; it has not run against a live app or broker yet.
+> **Verified live on 2026-10-31** against a running Shellomancy and the workshop broker on eaws: the retained state listed the instance and its tabs, and a `focus` command over MQTT switched the active tab and replied `ok`. `attach` has been tested end to end only with a fake app (it would open a tab running `claude attach` on a real session). `todo` (added 2026-12-07) ran live the same day: the backend on eaws published a signed command, the bridge opened a tab in a background Shellomancy (no active window, so the first ordinary window), and Claude in it read the todo and answered. Resuming an existing session has unit tests only.
 
 ## Running it
 
@@ -20,7 +20,7 @@ It's a `uv` script, so `uv` fetches `paho-mqtt` on first run. It uses the same s
 | `SHELLOMANCY_MQTT_POLL` | `5` | seconds between state polls |
 | `SHELLOMANCY_TODO_KEY` | none; falls back to `~/.mad/shellomancy/todo_bridge.key` | shared key for signing `todo` commands, at least 32 characters. Without one, `todo` is off. |
 | `SEAT_OF_MADNESS` | `~/lab/madness_interactive` | lab root `todo` resolves project folders under |
-| `CLAUDE_CONFIG_DIR` | `~/.claude` | where `todo` looks for an existing session to resume |
+| `CLAUDE_CONFIG_DIR` | none | `todo` looks for an existing session to resume here, then in `~/.claude` (a tab's shell may not inherit the bridge's `CLAUDE_CONFIG_DIR`) |
 
 If the broker is down, the bridge keeps retrying. If Shellomancy isn't running, the state just lists no instances.
 
@@ -48,7 +48,7 @@ mosquitto_sub -t status/macbook/shellomancy/reply -C 1
 - **attach** opens a tab running `claude attach <first 8 characters of session_id>`. The bridge builds that command itself. `session_id` must be lowercase hex (a Claude session id or its 8-character prefix). Any other field naming a command is ignored. `title` defaults to `⑂ <id8>`. `color` is one of the eight ANSI names (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, `black`); the app also takes `bright_<name>`, fixed hues and `#rrggbb`, but the bridge doesn't pass those yet. `cwd` must be absolute. `focus` defaults to true.
 - **focus** activates a tab by id (from the state topic) and brings the app to the front.
 - **todo** opens a tab running Claude on an Omnispindle todo, using the todo's id as the Claude session id, so sharing the same todo again comes back to the same conversation:
-  - If a session with that id exists under `$CLAUDE_CONFIG_DIR/projects/`, it runs `claude --resume <todo_id>` in the directory that session started in.
+  - If a session with that id exists under `$CLAUDE_CONFIG_DIR/projects/` or `~/.claude/projects/`, it runs `claude --resume <todo_id>` in the directory that session started in.
   - Otherwise it runs `claude --session-id <todo_id> 'Work Omnispindle todo <todo_id>: read it with get_todo, then plan before editing.'`. The claude-prime `session_start` hook treats a UUID session id as a todo launch and adds the todo's context.
   - The directory for a new session is the first of: the project's `relative_path` (from Omnispindle, relative to `$SEAT_OF_MADNESS`, if that folder exists), a folder named like the project in the lab root, `projects/*` or `projects/*/*` (ignoring case, `-`, `_` and `.`), or the lab root itself. When it falls back to the lab root, the tab title starts with `⌂` and the tab prints which project had no folder. Setting the project's `relative_path` in Inventorium fixes that.
   - `todo_id` must be a lowercase UUID and `project` a lowercase name (`[a-z0-9._-]`). `relative_path` may not leave the lab root, including through a symlink. The todo's text is never part of the payload.
