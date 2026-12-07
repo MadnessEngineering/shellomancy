@@ -157,6 +157,173 @@ HERE = Path(__file__).resolve().parent
 MOSQUITTO = shutil.which("mosquitto") or "/opt/homebrew/sbin/mosquitto"
 
 
+TODO_ID = "3aa08a0c-1234-4abc-8def-0123456789ab"
+TODO_KEY = "k" * 40
+NOW = 1_800_000_000
+
+
+class TodoCommandTest(unittest.TestCase):
+    """`todo`: open Claude on an Omnispindle todo, the todo id as the session id."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root = (self.tmp / "lab").resolve()
+        for folder in ["Anathesmelt", "projects/common/Inventorium", "projects/rust/EventGhost-Rust", "projects/common/odd_name"]:
+            (self.root / folder).mkdir(parents=True)
+        (self.tmp / "outside").mkdir()
+        self.claude_dir = self.tmp / "claude"
+        self.published = []
+        self.client = FakeClient()
+        self.bridge = bridge_mod.Bridge(
+            "macbook",
+            lambda topic, payload, retain: self.published.append((topic, payload, retain)),
+            client=self.client,
+            clock=lambda: NOW,
+            mad_root=self.root,
+            claude_dir=self.claude_dir,
+            todo_key=TODO_KEY,
+        )
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def command(self, payload, sign=True):
+        if sign and isinstance(payload.get("todo_id"), str) and isinstance(payload.get("project"), str):
+            payload = dict(payload, ts=NOW)
+            relative_path = payload.get("relative_path") or None
+            payload["sig"] = bridge_mod.sign_todo(TODO_KEY, payload["todo_id"], payload["project"], relative_path, NOW)
+        return self.bridge.handle_command("command/macbook/shellomancy/todo", json.dumps(payload).encode())
+
+    def test_unsigned_stale_forged_or_replayed_payloads_are_refused(self):
+        base = {"todo_id": TODO_ID, "project": "inventorium"}
+        good_sig = bridge_mod.sign_todo(TODO_KEY, TODO_ID, "inventorium", None, NOW)
+        for payload in [
+            base,
+            dict(base, ts=NOW, sig="0" * 64),
+            dict(base, ts=NOW, sig=bridge_mod.sign_todo("x" * 40, TODO_ID, "inventorium", None, NOW)),
+            dict(base, ts=NOW - 301, sig=bridge_mod.sign_todo(TODO_KEY, TODO_ID, "inventorium", None, NOW - 301)),
+            dict(base, ts=str(NOW), sig=good_sig),
+            # a signature doesn't carry over to a different project or path
+            dict(base, project="anathesmelt", ts=NOW, sig=good_sig),
+            dict(base, relative_path="Anathesmelt", ts=NOW, sig=good_sig),
+        ]:
+            reply = self.command(payload, sign=False)
+            self.assertEqual(reply["error"]["code"], "unauthorized", payload)
+        self.assertEqual(self.client.calls, [])
+
+        signed = dict(base, ts=NOW, sig=good_sig)
+        self.assertTrue(self.command(signed, sign=False)["ok"])
+        self.assertEqual(self.command(signed, sign=False)["error"]["code"], "unauthorized")
+        self.assertEqual(len(self.client.calls), 1)
+
+    def test_without_a_key_the_command_is_off(self):
+        self.bridge.todo_key = None
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium"})
+        self.assertEqual(reply["error"]["code"], "not_configured")
+        self.assertEqual(self.client.calls, [])
+
+    def test_key_lookup_needs_a_long_enough_key(self):
+        path = self.tmp / "todo_bridge.key"
+        self.assertIsNone(bridge_mod.load_todo_key({}, str(path)))
+        path.write_text("short\n")
+        self.assertIsNone(bridge_mod.load_todo_key({}, str(path)))
+        path.write_text(TODO_KEY + "\n")
+        self.assertEqual(bridge_mod.load_todo_key({}, str(path)), TODO_KEY)
+        self.assertEqual(bridge_mod.load_todo_key({"SHELLOMANCY_TODO_KEY": "e" * 32}, str(path)), "e" * 32)
+
+    def opened(self):
+        kind, kwargs = self.client.calls[-1]
+        self.assertEqual(kind, "open_tab")
+        return kwargs
+
+    def test_new_session_uses_the_todo_id_and_a_fixed_prompt(self):
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium", "request_id": "r1"})
+
+        self.assertTrue(reply["ok"], reply)
+        tab = self.opened()
+        self.assertEqual(
+            tab["command"],
+            f"claude --session-id {TODO_ID} 'Work Omnispindle todo {TODO_ID}: read it with get_todo, then plan before editing.'",
+        )
+        self.assertEqual(tab["cwd"], str(self.root / "projects/common/Inventorium"))
+        self.assertEqual(tab["title"], "inventorium · 3aa08a0c")
+        self.assertEqual(reply["data"]["cwd_source"], "folder_match")
+        self.assertFalse(reply["data"]["resumed"])
+
+    def test_folder_match_ignores_case_and_separators_and_checks_the_lab_root(self):
+        for project, expected in [
+            ("eventghost-rust", "projects/rust/EventGhost-Rust"),
+            ("oddname", "projects/common/odd_name"),
+            ("anathesmelt", "Anathesmelt"),
+        ]:
+            reply = self.command({"todo_id": TODO_ID, "project": project})
+            self.assertEqual(reply["data"]["cwd"], str(self.root / expected), project)
+
+    def test_relative_path_wins_when_it_names_a_folder(self):
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium", "relative_path": "projects/rust/EventGhost-Rust"})
+        self.assertEqual(reply["data"]["cwd"], str(self.root / "projects/rust/EventGhost-Rust"))
+        self.assertEqual(reply["data"]["cwd_source"], "relative_path")
+
+    def test_a_stale_relative_path_falls_through_to_the_folder_match(self):
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium", "relative_path": "projects/inventorium"})
+        self.assertEqual(reply["data"]["cwd_source"], "folder_match")
+
+    def test_no_match_opens_at_the_lab_root_and_says_so(self):
+        reply = self.command({"todo_id": TODO_ID, "project": "nowhere"})
+
+        tab = self.opened()
+        self.assertEqual(tab["cwd"], str(self.root))
+        self.assertEqual(tab["title"], "⌂ nowhere · 3aa08a0c")
+        self.assertTrue(tab["command"].startswith("echo '⌂ no folder found for project nowhere; set its relative_path in Inventorium' && claude --session-id "))
+        self.assertEqual(reply["data"]["cwd_source"], "fallback")
+
+    def test_relative_path_cannot_leave_the_lab_root(self):
+        os.symlink(self.tmp / "outside", self.root / "projects/escape")
+        for bad in ["../outside", "projects/../../outside", "/etc", "projects/escape", "a\nb"]:
+            reply = self.command({"todo_id": TODO_ID, "project": "inventorium", "relative_path": bad})
+            self.assertEqual(reply["error"]["code"], "invalid_params", bad)
+        self.assertEqual(self.client.calls, [])
+
+    def test_existing_session_resumes_where_it_started(self):
+        started_in = self.root / "projects/common/odd_name"
+        transcript = self.claude_dir / "projects" / "-some-slug" / f"{TODO_ID}.jsonl"
+        transcript.parent.mkdir(parents=True)
+        transcript.write_text(
+            json.dumps({"type": "custom-title", "sessionId": TODO_ID}) + "\n"
+            + "not json\n"
+            + json.dumps({"type": "user", "cwd": str(started_in), "sessionId": TODO_ID}) + "\n"
+        )
+
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium"})
+
+        tab = self.opened()
+        self.assertEqual(tab["command"], f"claude --resume {TODO_ID}")
+        self.assertEqual(tab["cwd"], str(started_in))
+        self.assertEqual(reply["data"]["cwd_source"], "session")
+        self.assertTrue(reply["data"]["resumed"])
+
+    def test_rejects_bad_ids_projects_and_command_fields(self):
+        for payload in [
+            {"todo_id": "3aa08a0c", "project": "inventorium"},
+            {"todo_id": TODO_ID.upper(), "project": "inventorium"},
+            {"todo_id": TODO_ID + "; rm -rf ~", "project": "inventorium"},
+            {"todo_id": TODO_ID, "project": "Inventorium"},
+            {"todo_id": TODO_ID, "project": "x'; rm -rf ~; '"},
+            {"todo_id": TODO_ID},
+            {"todo_id": TODO_ID, "project": "inventorium", "color": "chartreuse"},
+            {"todo_id": TODO_ID, "project": "inventorium", "focus": "yes"},
+            {"todo_id": TODO_ID, "project": "inventorium", "title": "two\nlines"},
+        ]:
+            reply = self.command(payload)
+            self.assertEqual(reply["error"]["code"], "invalid_params", payload)
+        self.assertEqual(self.client.calls, [])
+
+        reply = self.command({"todo_id": TODO_ID, "project": "inventorium", "command": "rm -rf ~", "cwd": "/etc"})
+        self.assertTrue(reply["ok"], reply)
+        self.assertTrue(self.opened()["command"].startswith(f"claude --session-id {TODO_ID} "))
+        self.assertEqual(self.opened()["cwd"], str(self.root / "projects/common/Inventorium"))
+
+
 def _has_paho():
     return importlib.util.find_spec("paho") is not None
 

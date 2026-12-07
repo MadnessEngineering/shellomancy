@@ -16,18 +16,33 @@ Accepts commands (JSON payloads):
     command/<device>/shellomancy/attach  {"session_id": "1f8b2155...", "title"?, "cwd"?, "color"?, "focus"?, "request_id"?}
         opens a tab running `claude attach <id8>`
     command/<device>/shellomancy/focus   {"tab_id": "...", "instance_id"?, "request_id"?}
+    command/<device>/shellomancy/todo    {"todo_id": "<uuid>", "project": "inventorium", "relative_path"?, "ts", "sig", "title"?, "color"?, "focus"?, "request_id"?}
+        opens a tab running Claude on an Omnispindle todo, with the todo id as
+        the session id: `claude --resume <id>` if that session exists, else
+        `claude --session-id <id> '<fixed prompt naming the id>'`. Signed:
+        sig = HMAC-SHA256(key, todo_message(...)), ts within TODO_SIG_WINDOW
+        seconds, each sig used once. Off unless a key is configured.
 
 Never accepts a command string: `attach` builds `claude attach <id8>` itself
-from a hex session id, so anyone who can publish to the broker can at most
-attach to an existing Claude session or focus a tab.
+from a hex session id, and `todo` builds its command from a validated UUID, so
+anyone who can publish to the broker can at most attach to or start a Claude
+session, or focus a tab. Todo text never travels in a payload; Claude reads the
+todo itself (the claude-prime session_start hook, and the prompt names the id).
 
 Environment: MADNESS_MQTT_HOST / MADNESS_MQTT_PORT, else ~/.mad/mqtt.env (shared
 by the Madness tools), else localhost:1883 (the eaws broker is on 4140),
-DeNa (device name, default macbook), SHELLOMANCY_MQTT_POLL (seconds, default 5).
+DeNa (device name, default macbook), SHELLOMANCY_MQTT_POLL (seconds, default 5),
+SEAT_OF_MADNESS (the lab root `todo` resolves folders under, default
+~/lab/madness_interactive), CLAUDE_CONFIG_DIR (where `todo` looks for an
+existing session, default ~/.claude), SHELLOMANCY_TODO_KEY or
+~/.mad/shellomancy/todo_bridge.key (the shared `todo` signing key, at least
+32 characters; without one `todo` replies not_configured).
 
 Run: script/shellomancy_mqtt/shellomancy_mqtt.py   (uv fetches paho-mqtt)
 """
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -40,9 +55,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shellomancy_client
 import shellomancy_client  # noqa: E402
 
 SESSION_ID_RE = re.compile(r"[0-9a-f]{8}(?:[0-9a-f-]{0,28})")
+TODO_ID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+PROJECT_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 TAB_COLORS = {"red", "green", "yellow", "blue", "magenta", "cyan", "white", "black"}
 MAX_TITLE = 80
 MAX_REQUEST_ID = 64
+TODO_SIG_WINDOW = 300
+MIN_TODO_KEY = 32
+TODO_KEY_FILE = os.path.expanduser("~/.mad/shellomancy/todo_bridge.key")
 
 
 class CommandError(Exception):
@@ -70,6 +90,84 @@ def _clean_text(value: Any, field: str, limit: int) -> str:
     return value.strip()
 
 
+def _folder_key(name: str) -> str:
+    """Project names are lowercase; folders aren't (Inventorium, madnessDesktop, EventGhost-Rust)."""
+    return re.sub(r"[-_.]", "", name.lower())
+
+
+def resolve_project_dir(project: str, relative_path: Optional[str], root: Path) -> Tuple[Path, str]:
+    """Where a todo's tab opens, and which rule picked it.
+
+    1. the project's relative_path from Omnispindle, if it names a folder inside root
+    2. a folder under root, root/projects/* or root/projects/*/* named like the project
+    3. root itself
+    """
+    root = root.resolve()
+    if relative_path is not None:
+        candidate = (root / relative_path).resolve()
+        if candidate != root and root not in candidate.parents:
+            raise CommandError("invalid_params", "relative_path must stay inside the lab root")
+        if candidate.is_dir():
+            return candidate, "relative_path"
+    key = _folder_key(project)
+    for pattern in ("*", "projects/*", "projects/*/*"):
+        for folder in sorted(root.glob(pattern)):
+            if folder.is_dir() and _folder_key(folder.name) == key:
+                return folder, "folder_match"
+    return root, "fallback"
+
+
+def find_claude_session(session_id: str, config_dir: Path) -> Optional[Path]:
+    """The transcript of an existing Claude session with this id, if there is one."""
+    for transcript in sorted((config_dir / "projects").glob(f"*/{session_id}.jsonl")):
+        return transcript
+    return None
+
+
+def session_cwd(transcript: Path, max_lines: int = 200) -> Optional[str]:
+    """The cwd a session ran in, from the first transcript record that has one."""
+    try:
+        with open(transcript) as handle:
+            for _, line in zip(range(max_lines), handle):
+                try:
+                    cwd = json.loads(line).get("cwd")
+                except (ValueError, AttributeError):
+                    continue
+                if isinstance(cwd, str) and os.path.isabs(cwd):
+                    return cwd
+    except OSError:
+        pass
+    return None
+
+
+def todo_message(todo_id: str, project: str, relative_path: Optional[str], ts: int) -> bytes:
+    """What a `todo` publisher signs; the bridge rebuilds it from the payload."""
+    return f"shellomancy-todo\n{todo_id}\n{project}\n{relative_path or ''}\n{ts}".encode()
+
+
+def sign_todo(key: str, todo_id: str, project: str, relative_path: Optional[str], ts: int) -> str:
+    return hmac.new(key.encode(), todo_message(todo_id, project, relative_path, ts), hashlib.sha256).hexdigest()
+
+
+def load_todo_key(environ=os.environ, path: str = TODO_KEY_FILE) -> Optional[str]:
+    key = environ.get("SHELLOMANCY_TODO_KEY")
+    if not key:
+        try:
+            with open(path) as handle:
+                key = handle.read().strip()
+        except OSError:
+            return None
+    return key if len(key) >= MIN_TODO_KEY else None
+
+
+def default_mad_root(environ=os.environ) -> Path:
+    return Path(environ.get("SEAT_OF_MADNESS") or os.path.expanduser("~/lab/madness_interactive"))
+
+
+def default_claude_dir(environ=os.environ) -> Path:
+    return Path(environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
+
+
 class Bridge:
     """MQTT-agnostic core: turns commands into client calls and polls state."""
 
@@ -79,12 +177,19 @@ class Bridge:
         publish: Callable[[str, Dict[str, Any], bool], None],
         client=shellomancy_client,
         clock: Callable[[], float] = time.time,
+        mad_root: Optional[Path] = None,
+        claude_dir: Optional[Path] = None,
+        todo_key: Optional[str] = None,
     ):
         self.device = device
         self.topics = topics(device)
         self.publish = publish
         self.client = client
         self.clock = clock
+        self.mad_root = mad_root or default_mad_root()
+        self.claude_dir = claude_dir or default_claude_dir()
+        self.todo_key = todo_key
+        self._used_sigs: Dict[str, float] = {}
         self._last_state: Optional[Dict[str, Any]] = None
 
     # -- commands -----------------------------------------------------------
@@ -106,6 +211,8 @@ class Bridge:
                 data = self._attach(payload)
             elif kind == "focus":
                 data = self._focus(payload)
+            elif kind == "todo":
+                data = self._todo(payload)
             else:
                 raise CommandError("unsupported_action", f"unknown command {kind!r}")
             reply = {"request_id": request_id, "command": kind, "ok": True, "data": data}
@@ -134,6 +241,68 @@ class Bridge:
         return self.client.open_tab(
             command=f"claude attach {id8}", cwd=cwd, title=title, color=color, focus=focus
         )
+
+    def _todo(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        todo_id = payload.get("todo_id")
+        if not isinstance(todo_id, str) or not TODO_ID_RE.fullmatch(todo_id):
+            raise CommandError("invalid_params", "todo_id must be a lowercase UUID")
+        project = payload.get("project")
+        if not isinstance(project, str) or not PROJECT_RE.fullmatch(project):
+            raise CommandError("invalid_params", "project must be a lowercase project name")
+        relative_path = payload.get("relative_path")
+        if relative_path in ("", None):
+            relative_path = None
+        else:
+            relative_path = _clean_text(relative_path, "relative_path", 256)
+            if os.path.isabs(relative_path):
+                raise CommandError("invalid_params", "relative_path must be relative to the lab root")
+        color = payload.get("color")
+        if color is not None and color not in TAB_COLORS:
+            raise CommandError("invalid_params", f"color must be one of {sorted(TAB_COLORS)}")
+        focus = payload.get("focus", True)
+        if not isinstance(focus, bool):
+            raise CommandError("invalid_params", "focus must be true or false")
+        title = _clean_text(payload["title"], "title", MAX_TITLE) if "title" in payload else None
+        # Last, so a payload refused for a bad field doesn't use up its signature.
+        self._check_todo_sig(payload, todo_id, project, relative_path)
+
+        id8 = todo_id[:8]
+        cwd, cwd_source = resolve_project_dir(project, relative_path, self.mad_root)
+        transcript = find_claude_session(todo_id, self.claude_dir)
+        if transcript is not None:
+            # Resume where the session started, or --resume won't find it.
+            earlier = session_cwd(transcript)
+            if earlier and os.path.isdir(earlier):
+                cwd, cwd_source = Path(earlier), "session"
+            command = f"claude --resume {todo_id}"
+        else:
+            prompt = f"Work Omnispindle todo {todo_id}: read it with get_todo, then plan before editing."
+            command = f"claude --session-id {todo_id} '{prompt}'"
+        if cwd_source == "fallback":
+            # project matched PROJECT_RE, so it is safe inside single quotes.
+            command = f"echo '⌂ no folder found for project {project}; set its relative_path in Inventorium' && {command}"
+        title = title or f"{'⌂ ' if cwd_source == 'fallback' else ''}{project} · {id8}"
+
+        data = self.client.open_tab(command=command, cwd=str(cwd), title=title, color=color, focus=focus)
+        return dict(data, todo_id=todo_id, cwd=str(cwd), cwd_source=cwd_source, resumed=transcript is not None)
+
+    def _check_todo_sig(self, payload: Dict[str, Any], todo_id: str, project: str, relative_path: Optional[str]) -> None:
+        """The broker takes anonymous clients, so `todo` trusts only signed payloads."""
+        if not self.todo_key:
+            raise CommandError("not_configured", "no todo signing key; set SHELLOMANCY_TODO_KEY or ~/.mad/shellomancy/todo_bridge.key")
+        ts, sig = payload.get("ts"), payload.get("sig")
+        if not isinstance(ts, int) or isinstance(ts, bool) or not isinstance(sig, str):
+            raise CommandError("unauthorized", "todo needs an integer ts and a sig")
+        now = self.clock()
+        if abs(now - ts) > TODO_SIG_WINDOW:
+            raise CommandError("unauthorized", "ts is outside the signing window")
+        expected = sign_todo(self.todo_key, todo_id, project, relative_path, ts)
+        if not hmac.compare_digest(expected, sig):
+            raise CommandError("unauthorized", "bad signature")
+        self._used_sigs = {used: at for used, at in self._used_sigs.items() if now - at <= 2 * TODO_SIG_WINDOW}
+        if sig in self._used_sigs:
+            raise CommandError("unauthorized", "signature already used")
+        self._used_sigs[sig] = now
 
     def _focus(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         tab_id = _clean_text(payload.get("tab_id"), "tab_id", MAX_REQUEST_ID)
@@ -237,7 +406,10 @@ def main() -> int:
     def publish(topic, payload, retain):
         mq.publish(topic, json.dumps(payload), qos=1, retain=retain)
 
-    bridge = Bridge(device, publish)
+    todo_key = load_todo_key()
+    bridge = Bridge(device, publish, todo_key=todo_key)
+    if not todo_key:
+        print("shellomancy-mqtt: no todo signing key, the todo command is off", file=sys.stderr)
 
     def on_connect(client, userdata, flags, reason_code, properties):
         client.subscribe(bridge.topics["commands"], qos=1)
