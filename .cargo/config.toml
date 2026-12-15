@@ -8,6 +8,10 @@
 # `script/bundle`.
 MACOSX_DEPLOYMENT_TARGET = "10.14"
 
+# madness_themes (madness-sdk) compiles in our madness-themes submodule, so a
+# theme bump here is still one step.
+MADNESS_THEMES_DIR = { value = "madness-themes", relative = true }
+
 [net]
 git-fetch-with-cli = true
 

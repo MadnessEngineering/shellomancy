@@ -55,7 +55,9 @@ ipynb_parser = { path = "crates/ipynb_parser" }
 jsonrpc = { path = "crates/jsonrpc" }
 languages = { path = "crates/languages" }
 local_control = { path = "crates/local_control" }
-madness_themes = { path = "crates/madness_themes" }
+# MadnessThemes voices + palettes, shared with Tinker through madness-sdk.
+# Built from our own madness-themes checkout (MADNESS_THEMES_DIR, .cargo/config.toml).
+madness_themes = { git = "https://github.com/MadnessEngineering/madness-sdk", rev = "6f7cee918645d93c9d519971572c3ebcd5706fe4", features = ["shellomancy"] }
 lsp = { path = "crates/lsp" }
 markdown_parser = { path = "crates/markdown_parser" }
 mcp = { path = "crates/mcp" }

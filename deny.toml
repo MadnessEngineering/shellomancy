@@ -48,6 +48,8 @@ allow-git = [
     # Allow git reference to Core Foundation crates until they publish an updated
     # version to crates.io.
     "https://github.com/servo/core-foundation-rs",
+    # Our own shared crates (madness_themes); public, MIT.
+    "https://github.com/MadnessEngineering/madness-sdk",
 ]
 # Allow git references to all GitHub repositories in the warpdotdev organization.
 allow-org = { github = ["warpdotdev"] }
