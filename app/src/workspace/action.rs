@@ -440,6 +440,8 @@ pub enum WorkspaceAction {
     ToggleVerticalTabsShowPrLink,
     ToggleVerticalTabsShowDiffStats,
     ToggleVerticalTabsShowDetailsOnHover,
+    /// Shellomancy: turns sorting tabs by Claude activity on or off.
+    ToggleSortTabsByClaudeActivity,
     /// Closes the focused panel. This happens as an explicit action from the user.
     ClosePanel,
     CopyTextToClipboard(String),
@@ -1158,6 +1160,7 @@ impl WorkspaceAction {
             | ToggleVerticalTabsShowPrLink
             | ToggleVerticalTabsShowDiffStats
             | ToggleVerticalTabsShowDetailsOnHover
+            | ToggleSortTabsByClaudeActivity
             | ToggleWelcomeTips
             | CopyTextToClipboard(_)
             | CopyCurrentPath

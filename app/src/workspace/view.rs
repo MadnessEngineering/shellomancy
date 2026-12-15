@@ -2,6 +2,7 @@ pub(crate) mod agent_cli_launch_modal;
 pub(crate) mod auto_handoff_sleep_modal;
 mod build_plan_migration_modal;
 pub(crate) mod chatgpt_plan_modal;
+mod claude_activity_sort;
 pub(crate) mod cloud_agent_capacity_modal;
 pub(crate) mod codex_modal;
 pub mod conversation_list;
@@ -512,6 +513,7 @@ use crate::workspace::header_toolbar_item::HeaderToolbarItemKind;
 use crate::workspace::one_time_modal_model::OneTimeModalModel;
 use crate::workspace::sync_inputs::SyncedInputState;
 use crate::workspace::tab_group::{TabGroup, TabGroupId};
+use crate::workspace::tab_recency::TabRecency;
 use crate::workspace::tab_settings::TabCloseButtonPosition;
 use crate::workspace::toast_stack::{
     ToastStack, ToastStack as WorkspaceToastStack, ToastStackEvent as WorkspaceToastStackEvent,
@@ -1062,6 +1064,10 @@ pub struct Workspace {
     /// Tracks tab activation order (most-recently-used first).
     /// Each entry is the `pane_group.id()` of the corresponding tab.
     tab_mru_order: Vec<EntityId>,
+    /// Shellomancy: Claude activity per tab, for sorting tabs by it.
+    tab_recency: TabRecency,
+    /// Bumped per scheduled re-sort, so only the latest wake-up runs.
+    claude_activity_sort_generation: u64,
     pub(crate) hovered_tab_index: Option<TabBarHoverIndex>,
     tab_bar_hover_state: MouseStateHandle,
     tab_fixed_width: Option<f32>,
@@ -3470,6 +3476,8 @@ impl Workspace {
             tabs: Vec::new(),
             active_tab_index: 0,
             tab_mru_order: Vec::new(),
+            tab_recency: TabRecency::default(),
+            claude_activity_sort_generation: 0,
             hovered_tab_index: None,
             tab_bar_hover_state: Default::default(),
             traffic_light_mouse_states: Default::default(),
@@ -3821,6 +3829,7 @@ impl Workspace {
         ) && self.workspace_contains_terminal_view(event.terminal_view_id(), ctx)
         {
             self.update_agent_glow(event, ctx);
+            self.note_claude_activity(event, ctx);
             ctx.notify();
         }
     }
@@ -3967,6 +3976,10 @@ impl Workspace {
             | TabSettingsChangedEvent::VerticalTabsShowPrLink { .. }
             | TabSettingsChangedEvent::VerticalTabsShowDiffStats { .. }
             | TabSettingsChangedEvent::HideTitleBarSearchBarInVerticalTabs { .. } => {
+                ctx.notify();
+            }
+            TabSettingsChangedEvent::SortTabsByClaudeActivity { .. } => {
+                self.sort_tabs_by_claude_activity(ctx);
                 ctx.notify();
             }
             TabSettingsChangedEvent::VerticalTabsShowDetailsOnHover { .. } => {
@@ -25512,6 +25525,15 @@ impl TypedActionView for Workspace {
                     ),
                     ctx
                 );
+                ctx.notify();
+            }
+            ToggleSortTabsByClaudeActivity => {
+                TabSettings::handle(ctx).update(ctx, |settings, ctx| {
+                    let new_value = !*settings.sort_tabs_by_claude_activity.value();
+                    let _ = settings
+                        .sort_tabs_by_claude_activity
+                        .set_value(new_value, ctx);
+                });
                 ctx.notify();
             }
             ToggleAgentManagementView => {

@@ -740,6 +740,8 @@ pub(super) struct VerticalTabsPanelState {
     show_pr_link_info_tooltip_mouse_state: MouseStateHandle,
     show_diff_stats_mouse_state: MouseStateHandle,
     show_details_on_hover_mouse_state: MouseStateHandle,
+    sort_by_claude_activity_mouse_state: MouseStateHandle,
+    sort_by_claude_activity_info_tooltip_mouse_state: MouseStateHandle,
     panel_right_click_mouse_state: MouseStateHandle,
     pub(super) show_settings_popup: bool,
 }
@@ -778,6 +780,8 @@ impl Default for VerticalTabsPanelState {
             show_pr_link_info_tooltip_mouse_state: Default::default(),
             show_diff_stats_mouse_state: Default::default(),
             show_details_on_hover_mouse_state: Default::default(),
+            sort_by_claude_activity_mouse_state: Default::default(),
+            sort_by_claude_activity_info_tooltip_mouse_state: Default::default(),
             panel_right_click_mouse_state: Default::default(),
             show_settings_popup: false,
         }
@@ -785,6 +789,13 @@ impl Default for VerticalTabsPanelState {
 }
 
 impl VerticalTabsPanelState {
+    /// Shellomancy: whether the pointer is over the panel, so tab sorting holds off.
+    pub(super) fn is_pointer_over(&self) -> bool {
+        self.panel_right_click_mouse_state
+            .lock()
+            .is_ok_and(|state| state.is_hovered())
+    }
+
     /// Returns a lightweight handle bundle for workspace-level visibility reconciliation while the
     /// detail sidecar is active.
     pub(super) fn detail_hover_state(&self, window_id: WindowId) -> VerticalTabsDetailHoverState {
@@ -6113,6 +6124,9 @@ pub(super) fn render_settings_popup(
     let show_details_on_hover = *TabSettings::as_ref(app)
         .vertical_tabs_show_details_on_hover
         .value();
+    let sort_by_claude_activity = *TabSettings::as_ref(app)
+        .sort_tabs_by_claude_activity
+        .value();
     let show_tab_item_section = matches!(current_granularity, VerticalTabsDisplayGranularity::Tabs)
         && FeatureFlag::VerticalTabsSummaryMode.is_enabled();
     let show_focused_session_controls = !matches!(
@@ -6452,6 +6466,18 @@ pub(super) fn render_settings_popup(
         state.show_details_on_hover_mouse_state.clone(),
         WorkspaceAction::ToggleVerticalTabsShowDetailsOnHover,
         None,
+        appearance,
+        theme,
+    ));
+    popup_col.add_child(render_show_toggle_option(
+        "Sort by Claude activity",
+        sort_by_claude_activity,
+        state.sort_by_claude_activity_mouse_state.clone(),
+        WorkspaceAction::ToggleSortTabsByClaudeActivity,
+        Some(ShowToggleInfoTooltip {
+            mouse_state: state.sort_by_claude_activity_info_tooltip_mouse_state.clone(),
+            tooltip_text: "Active tabs move up and hold their place until idle 30 min",
+        }),
         appearance,
         theme,
     ));

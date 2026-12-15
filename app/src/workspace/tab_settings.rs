@@ -498,6 +498,17 @@ define_settings_group!(TabSettings, settings: [
         toml_path: "appearance.tabs.agent_status_glow",
         description: "Whether tabs glow with their Claude session's status: amber while one waits on you, green or red when a turn you haven't looked at ends.",
     },
+    // Shellomancy: tabs move up as their Claude sessions act (see workspace::tab_recency).
+    sort_tabs_by_claude_activity: SortTabsByClaudeActivity {
+        type: bool,
+        default: false,
+        supported_platforms: SupportedPlatforms::ALL,
+        sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        toml_path: "appearance.tabs.sort_by_claude_activity",
+        description: "Whether tabs move to the front when their Claude session acts. A tab at the front keeps its place until it has been idle for 30 minutes; pinned tabs stay ahead of them.",
+    },
     preserve_active_tab_color: PreserveActiveTabColor {
         type: bool,
         default: false,
