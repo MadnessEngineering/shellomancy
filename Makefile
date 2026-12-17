@@ -33,7 +33,7 @@ DEV_PIDS = $$(for pid in $$(grep -ho '"pid": *[0-9]*' "$(DEV_DISCOVERY_DIR)"/*.j
 	&& echo $$pid; done)
 
 .PHONY: help profile-check dev dev-bg dev-stop dev-log dev-reset dev-client dev-glow-demo \
-	instances install install-open check test test-client fmt
+	instances install install-open check test test-client fmt prune
 
 help: ## List these targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) \
@@ -54,7 +54,7 @@ profile-check:
 # CLAUDE* variables are dropped first: started from inside Claude Code, the copy would otherwise
 # hand Claude's session (CLAUDECODE, CLAUDE_CODE_VERSION, ...) to every tab, so a claude run
 # there would think it's nested and its plugin would answer through stdout instead of the tab.
-dev: profile-check ## Build and run an isolated copy beside the installed app; returns when it quits
+dev: profile-check prune ## Build and run an isolated copy beside the installed app; returns when it quits
 	@bash -c 'forget() { for app in $(DEV_BUNDLE_DIR)/*/Shellomancy.app; do \
 		[ -d "$$app" ] || continue; "$(LSREGISTER)" -u "$$app" 2>/dev/null; rm -rf "$$app"; done; \
 		rm -f $(DEV_BUNDLE_DIR)/dmg/Shellomancy.dmg; \
@@ -115,7 +115,7 @@ install-open: ## make install, then launch it
 check: ## cargo check the app and its tests
 	cargo check -p warp --tests
 
-test: ## App unit tests whose names match T: make test T=move_to_window
+test: prune ## App unit tests whose names match T: make test T=move_to_window
 	cargo test -p warp --lib -- $(T)
 
 test-client: ## Python control-client tests
@@ -123,3 +123,9 @@ test-client: ## Python control-client tests
 
 fmt: ## Format all Rust code (script/format)
 	./script/format
+
+# Dev builds keep debug info in loose .rcgu.o files next to each binary, and every rebuild
+# leaves the old ones behind (130 GB by December 2026). dev and test run this first; it skips
+# a profile whose build lock a running cargo holds.
+prune: ## Delete debug object files no binary in target/ uses any more
+	@python3 script/prune_debug_objects.py target
