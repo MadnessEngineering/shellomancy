@@ -5933,6 +5933,19 @@ impl PaneGroup {
             })
     }
 
+    /// Restores the focused pane if it is maximized. Returns whether it was.
+    pub fn unmaximize_focused_pane(&mut self, ctx: &mut ViewContext<Self>) -> bool {
+        if !self.is_focused_pane_maximized(ctx) {
+            return false;
+        }
+        self.focus_state.update(ctx, |focus_state, ctx| {
+            focus_state.set_focused_pane_maximized(false, ctx);
+        });
+        ctx.notify();
+        ctx.emit(Event::MaximizePaneToggled);
+        true
+    }
+
     /// Toggles whether or not the focused pane is maximized.
     fn toggle_maximize_pane(&mut self, ctx: &mut ViewContext<Self>) {
         if self.pane_count() > 1 {

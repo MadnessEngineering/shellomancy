@@ -423,6 +423,9 @@ pub enum WorkspaceAction {
     /// Shellomancy: resumes the Claude sessions the session ledger has on offer, the ones that
     /// were running when the app last closed.
     ResurrectClaudeSessions,
+    /// Shellomancy: restores every maximized pane and maximized right panel in this window's
+    /// tabs, so no tab is left hiding its other terminals.
+    UnmaximizeAllTabs,
     /// Toggles the right panel. This happens as an explicit action from the user.
     ToggleRightPanel,
     /// Opens the code review panel (right panel) without toggling. If already open,
@@ -1308,6 +1311,8 @@ impl WorkspaceAction {
             OpenTabWithCommand { .. } => true,
             // Sessions that come back in new tabs save the app state as the tabs open.
             ResurrectClaudeSessions => false,
+            // A maximized right panel is part of the saved state.
+            UnmaximizeAllTabs => true,
             #[cfg(target_os = "macos")]
             SampleProcess => false,
             #[cfg(target_os = "macos")]

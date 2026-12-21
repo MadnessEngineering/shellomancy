@@ -1129,6 +1129,15 @@ pub fn init(app: &mut AppContext) {
         ),
     ]);
 
+    // Keyless by default; bind it in Settings > Keyboard shortcuts.
+    app.register_editable_bindings([EditableBinding::new(
+        "workspace:unmaximize_all_tabs",
+        "Unmaximize panes in all tabs (unzoom)",
+        WorkspaceAction::UnmaximizeAllTabs,
+    )
+    .with_group(bindings::BindingGroup::Navigation.as_str())
+    .with_context_predicate(id!("Workspace") & !id!("Workspace_PaneDragging"))]);
+
     app.register_editable_bindings([
         EditableBinding::new(
             "workspace:terminate_app",

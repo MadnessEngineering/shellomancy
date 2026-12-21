@@ -10065,6 +10065,25 @@ impl Workspace {
         );
     }
 
+    fn unmaximize_all_tabs(&mut self, ctx: &mut ViewContext<Self>) {
+        let mut active_right_panel_restored = false;
+        for (index, tab) in self.tabs.iter().enumerate() {
+            let right_panel_restored = tab.pane_group.update(ctx, |pane_group, ctx| {
+                pane_group.unmaximize_focused_pane(ctx);
+                std::mem::take(&mut pane_group.is_right_panel_maximized)
+            });
+            if right_panel_restored && index == self.active_tab_index {
+                active_right_panel_restored = true;
+            }
+        }
+        if active_right_panel_restored {
+            self.right_panel_view
+                .update(ctx, |view, ctx| view.set_maximized(false, ctx));
+            self.focus_active_tab(ctx);
+        }
+        ctx.notify();
+    }
+
     #[cfg_attr(not(feature = "local_fs"), allow(dead_code))]
     fn toggle_right_panel_maximized(&mut self, ctx: &mut ViewContext<Self>) {
         let pane_group = self.active_tab_pane_group().clone();
@@ -25057,6 +25076,7 @@ impl TypedActionView for Workspace {
                     ledger.resurrect_soon(ctx);
                 });
             }
+            UnmaximizeAllTabs => self.unmaximize_all_tabs(ctx),
             ChangeCursor(cursor) => self.change_cursor(*cursor, ctx),
             ToggleErrorUnderlining => self.toggle_error_underlining(ctx),
             ToggleSyntaxHighlighting => self.toggle_syntax_highlighting(ctx),

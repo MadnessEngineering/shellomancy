@@ -979,6 +979,34 @@ fn test_swapping_to_child_agent_from_maximized_pane_keeps_maximized_state() {
         });
     });
 }
+
+#[test]
+fn test_unmaximize_focused_pane_restores_split() {
+    App::test((), |mut app| async move {
+        initialize_app(&mut app);
+        let pane_group = mock_pane_group(&mut app, Default::default());
+
+        pane_group.update(&mut app, |panes, ctx| {
+            assert!(!panes.unmaximize_focused_pane(ctx));
+
+            panes.add_terminal_pane(Direction::Right, None, ctx);
+            let focused_pane_id = panes.focused_pane_id(ctx);
+            panes.toggle_maximize_pane(ctx);
+            assert!(panes.is_focused_pane_maximized(ctx));
+
+            assert!(panes.unmaximize_focused_pane(ctx));
+            assert!(!panes.is_focused_pane_maximized(ctx));
+            assert_eq!(panes.focused_pane_id(ctx), focused_pane_id);
+            assert_eq!(
+                split_pane_state(panes, focused_pane_id, ctx),
+                SplitPaneState::InSplitPane(PaneState::Focused),
+            );
+
+            assert!(!panes.unmaximize_focused_pane(ctx));
+        });
+    });
+}
+
 #[test]
 fn test_insert_hidden_ambient_child_agent_pane_suppresses_details_auto_open() {
     App::test((), |mut app| async move {
