@@ -5,14 +5,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use instant::Instant;
-use tempfile::TempDir;
-use warp::settings::{
+use shellomancy::settings::{
     TuiZeroStateExtrusionDepthSetting, TuiZeroStateFreezeAnimationWhenUnfocusedSetting,
     TuiZeroStateObject, TuiZeroStateObjectSetting, TuiZeroStateRotationPeriodSeconds,
     TuiZeroStateRotationPeriodSecondsSetting, TuiZeroStateSettings,
     TuiZeroStateShowAnimationSetting, TuiZeroStateShowChangelogSetting, TuiZeroStateShowMcpSetting,
     TuiZeroStateShowProjectInfoSetting, TuiZeroStateShowSignedInUserSetting,
 };
+use tempfile::TempDir;
 use warp_core::settings::Setting as _;
 use warpui::{EntityIdMap, SingletonEntity as _};
 use warpui_core::elements::animation::AnimationClock;

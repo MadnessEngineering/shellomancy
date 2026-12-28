@@ -1,9 +1,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use shellomancy::appearance::Appearance;
+use shellomancy::editor::CodeEditorModel;
 use string_offset::CharOffset;
-use warp::appearance::Appearance;
-use warp::editor::CodeEditorModel;
 use warp_editor::content::buffer::InitialBufferState;
 use warp_editor::model::CoreEditorModel;
 use warpui::EntityIdMap;

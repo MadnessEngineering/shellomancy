@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
+use shellomancy::tui_export::Appearance;
 use string_offset::CharOffset;
-use warp::tui_export::Appearance;
 use warp_editor::model::{CoreEditorModel, PlainTextEditorModel};
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, EntityIdMap};

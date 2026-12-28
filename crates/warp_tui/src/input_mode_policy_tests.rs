@@ -1,4 +1,4 @@
-use warp::tui_export::{InputConfig, InputType};
+use shellomancy::tui_export::{InputConfig, InputType};
 
 use super::{
     AI_LOCKED_CONFIG, AI_UNLOCKED_CONFIG, SHELL_LOCKED_CONFIG, agent_config_for_autodetection,

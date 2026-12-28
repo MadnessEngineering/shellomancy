@@ -1,4 +1,4 @@
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionType, AIConversationId, Appearance,
     AskUserQuestionAction, AskUserQuestionAnswerItem, AskUserQuestionItem, AskUserQuestionOption,
     AskUserQuestionType, TaskId, queue_tui_permission_action,

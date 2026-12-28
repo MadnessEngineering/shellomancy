@@ -5,7 +5,7 @@ use ai::agent::action::{
     CommentSide, InsertReviewComment, InsertedCommentLine, InsertedCommentLocation,
 };
 use ai::agent::action_result::InsertReviewCommentsResult;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionId, AIAgentActionResult, AIAgentActionResultType,
     AIAgentActionType, Appearance, TaskId,
 };

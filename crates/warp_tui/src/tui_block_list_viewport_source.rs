@@ -7,10 +7,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use sum_tree::SeekBias;
 #[cfg(test)]
-use warp::tui_export::TotalIndex;
-use warp::tui_export::{BlockHeight, BlockHeightItem, BlockHeightSummary, BlockId, TerminalModel};
+use shellomancy::tui_export::TotalIndex;
+use shellomancy::tui_export::{
+    BlockHeight, BlockHeightItem, BlockHeightSummary, BlockId, TerminalModel,
+};
+use sum_tree::SeekBias;
 use warpui::{EntityId, ViewHandle};
 use warpui_core::elements::tui::{
     TuiChildView, TuiConstraint, TuiElement, TuiLayoutContext, TuiRowResize, TuiSelectionSpan,

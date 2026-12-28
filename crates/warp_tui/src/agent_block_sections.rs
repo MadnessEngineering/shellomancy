@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentTodo, AIAgentTodoList, MessageId, TodoStatus,
     format_elapsed_seconds,
 };

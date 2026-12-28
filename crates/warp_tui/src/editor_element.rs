@@ -22,8 +22,8 @@
 use std::ops::Range;
 use std::rc::Rc;
 
+use shellomancy::editor::CodeEditorModel;
 use string_offset::CharOffset;
-use warp::editor::CodeEditorModel;
 use warp_editor::model::CoreEditorModel;
 use warp_editor::render::model::{DisplayLattice, DisplayRow, DisplayRowKind};
 use warpui_core::elements::tui::{

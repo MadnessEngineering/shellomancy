@@ -4,8 +4,8 @@
 //! the shared GUI/TUI history combiner. Agent mode shows prompts and commands;
 //! shell mode shows commands only. Selection previews both text and input type,
 //! while dismissing restores the original buffer and input type.
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{
     ActiveSession, BlocklistAIHistoryEvent, BlocklistAIHistoryModel, BlocklistAIInputModel,
     History, HistoryEvent, InputType, InputTypeAutoDetectionSource, SessionId,
     TuiUpArrowHistoryItemKind, UpArrowHistoryConfig, tui_up_arrow_history,

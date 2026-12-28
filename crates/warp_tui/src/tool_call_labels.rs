@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use ai::agent::action_result::RunAgentsAgentOutcome;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionResultType, AIAgentActionType,
     AskUserQuestionResult, FileGlobV2Result, GrepResult, RequestCommandOutputResult,
     RunAgentsAgentOutcomeKind, RunAgentsResult, SearchCodebaseFailureReason, SearchCodebaseResult,

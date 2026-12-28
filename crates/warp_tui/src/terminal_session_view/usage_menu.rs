@@ -1,6 +1,6 @@
 //! Rendering for the interactive `/usage` panel.
 
-use warp::tui_export::{format_usage_cost_cents, format_usage_credits};
+use shellomancy::tui_export::{format_usage_cost_cents, format_usage_credits};
 use warpui_core::AppContext;
 use warpui_core::elements::CrossAxisAlignment;
 use warpui_core::elements::tui::{

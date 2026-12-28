@@ -1,7 +1,7 @@
 //! TUI implementation of [`InputModePolicy`].
 
-use warp::settings::{AISettings, AISettingsChangedEvent};
-use warp::tui_export::{
+use shellomancy::settings::{AISettings, AISettingsChangedEvent};
+use shellomancy::tui_export::{
     BlocklistAIInputModel, ConversationSelectionEvent, InputConfig, InputModePolicy, InputType,
     PolicyConfigUpdate,
 };

@@ -86,7 +86,7 @@ pub const PREVIEW_FLAGS: &[FeatureFlag] = &[
 ```bash
 cargo clippy -p warp_core --all-targets --tests -- -D warnings
 # Also lint the GUI app when app/Cargo.toml or app/src/lib.rs changed.
-cargo clippy -p warp --all-targets --tests -- -D warnings
+cargo clippy -p shellomancy --all-targets --tests -- -D warnings
 # Also lint the TUI when crates/warp_tui/Cargo.toml changed.
 cargo clippy -p warp_tui --all-targets --tests -- -D warnings
 ./script/format

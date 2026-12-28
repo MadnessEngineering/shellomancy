@@ -36,7 +36,7 @@ use std::time::Duration;
 use anyhow::{Context as _, Result, bail};
 use channel_versions::{ChannelVersions, ParsedVersion};
 use futures::TryStreamExt as _;
-use warp::settings::TuiAutoupdateSettings;
+use shellomancy::settings::TuiAutoupdateSettings;
 use warp_core::channel::{Channel, ChannelState};
 use warp_core::{safe_warn, send_telemetry_from_ctx};
 use warpui::r#async::Timer;

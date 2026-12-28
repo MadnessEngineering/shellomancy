@@ -1,5 +1,5 @@
-use warp::appearance::Appearance;
-use warp::tui_export::{
+use shellomancy::appearance::Appearance;
+use shellomancy::tui_export::{
     AmbientAgentTaskId, BlocklistAIHistoryModel, CloudAgentStartupBlocker, ConversationStatus,
 };
 use warpui::platform::WindowStyle;

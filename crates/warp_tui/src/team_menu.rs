@@ -1,7 +1,7 @@
 //! Searchable TUI team switcher backing `/team`.
 
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{ServerId, UserWorkspaces, UserWorkspacesEvent};
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{ServerId, UserWorkspaces, UserWorkspacesEvent};
 use warp_editor::model::CoreEditorModel;
 use warpui_core::{AppContext, Entity, ModelContext, ModelHandle, SingletonEntity, WindowId};
 

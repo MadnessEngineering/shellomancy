@@ -1,6 +1,6 @@
 //! Rich TUI rendering for messages received from orchestration participants.
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIConversationId, BlocklistAIHistoryModel, ConversationStatus, MessageId,
     OrchestrationParticipantKind, ReceivedMessageDisplay, orchestrator_agent_id_for_conversation,
     resolve_orchestration_participant,

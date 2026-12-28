@@ -1,6 +1,6 @@
 //! The headless `warp-tui` front-end's session bootstrap.
 //!
-//! [`run`] boots the real headless Warp app via [`warp::run_tui`]. Once shared
+//! [`run`] boots the real headless Warp app via [`shellomancy::run_tui`]. Once shared
 //! initialization is done, the mount built here starts the TUI driver and
 //! creates the first terminal session once browser authentication starts, while
 //! allowing authentication to complete in the background.
@@ -14,11 +14,13 @@ use anyhow::{Context, Result, anyhow};
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
 use inquire::{InquireError, Password, PasswordDisplayMode};
-use warp::settings::{TuiThemeSettings, TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent};
+use shellomancy::settings::{
+    TuiThemeSettings, TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent,
+};
 #[cfg(feature = "voice_input")]
-use warp::settings::{TuiVoiceSettings, TuiVoiceSettingsChangedEvent};
-use warp::tui_export::{AIConversationAutoexecuteMode, Appearance, ServerConversationToken};
-use warp::{TuiLoginEvent, TuiLoginModel, TuiLoginPhase};
+use shellomancy::settings::{TuiVoiceSettings, TuiVoiceSettingsChangedEvent};
+use shellomancy::tui_export::{AIConversationAutoexecuteMode, Appearance, ServerConversationToken};
+use shellomancy::{TuiLoginEvent, TuiLoginModel, TuiLoginPhase};
 use warp_core::channel::ChannelState;
 use warp_core::settings::Setting as _;
 use warp_core::telemetry::TelemetryEvent as _;
@@ -146,7 +148,7 @@ pub fn run() -> Result<()> {
     // If this process was re-exec'd as a Warp worker (e.g. the terminal
     // server), dispatch that instead of starting another TUI — otherwise the
     // worker re-exec would recursively launch TUIs.
-    if let Some(result) = warp::run_tui_worker_if_requested() {
+    if let Some(result) = shellomancy::run_tui_worker_if_requested() {
         return result;
     }
     let args = match TuiArgs::try_parse() {
@@ -163,8 +165,8 @@ pub fn run() -> Result<()> {
         Err(error) => return Err(anyhow::Error::new(error)),
     };
     if let Some(TuiCommand::DumpSettingsSchema { output_path }) = args.command {
-        warp::features::init_feature_flags();
-        return warp::settings::dump_settings_schema(output_path.as_deref());
+        shellomancy::features::init_feature_flags();
+        return shellomancy::settings::dump_settings_schema(output_path.as_deref());
     }
     let provider_api_key_command = if let Some(provider) = args.set_provider_api_key {
         if !provider.supports_pasted_api_key() {
@@ -188,7 +190,7 @@ pub fn run() -> Result<()> {
         }
     };
     if let Some(command) = provider_api_key_command {
-        return warp::run_tui_cli_command(Box::new(move |ctx| {
+        return shellomancy::run_tui_cli_command(Box::new(move |ctx| {
             let (provider, api_key, success_verb) = match command {
                 ProviderApiKeyCommand::Set { provider, api_key } => {
                     (provider, Some(api_key), "saved")
@@ -199,7 +201,7 @@ pub fn run() -> Result<()> {
                 .update(ctx, |manager, ctx| {
                     manager.persist_provider_key(provider, api_key, ctx)
                 })
-                .and_then(|()| warp::tui_export::notify_tui_api_keys_changed());
+                .and_then(|()| shellomancy::tui_export::notify_tui_api_keys_changed());
             match result {
                 Ok(()) => {
                     println!("{} API key {success_verb}", provider.display_name());
@@ -219,7 +221,7 @@ pub fn run() -> Result<()> {
     };
     let exit_summary = TuiExitSummaryHandle::default();
     let exit_summary_for_app = exit_summary.clone();
-    let result = warp::run_tui(
+    let result = shellomancy::run_tui(
         args.api_key,
         Box::new(move |ctx| {
             init(

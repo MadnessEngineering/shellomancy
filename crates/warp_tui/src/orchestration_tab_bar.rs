@@ -10,7 +10,7 @@
 //! ladder as width-bounded presentation variants.
 use std::collections::HashMap;
 
-use warp::tui_export::{AIConversationId, ConversationStatus, LoadedSubtreeRollup};
+use shellomancy::tui_export::{AIConversationId, ConversationStatus, LoadedSubtreeRollup};
 use warpui::SingletonEntity;
 use warpui_core::elements::tui::{TuiElement, TuiStyle, TuiText};
 use warpui_core::keymap::macros::*;

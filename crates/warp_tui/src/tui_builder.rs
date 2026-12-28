@@ -11,7 +11,7 @@ use std::f32::consts::TAU;
 use std::time::Duration;
 
 use pathfinder_color::ColorU;
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warp_core::ui::color::Opacity;
 use warp_core::ui::color::blend::Blend;
 use warp_core::ui::theme::color::internal_colors;

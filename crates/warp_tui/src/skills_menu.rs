@@ -1,7 +1,7 @@
 //! Searchable TUI skill picker state.
 
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{
     AcceptSkill, ActiveSession, ActiveSessionEvent, SkillReference, TuiSlashCommandDataSource,
     query_selectable_skills,
 };

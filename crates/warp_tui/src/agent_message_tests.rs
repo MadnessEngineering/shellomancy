@@ -1,4 +1,4 @@
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIConversationId, BlocklistAIHistoryModel, ConversationStatus, ReceivedMessageDisplay,
     register_tui_session_view_test_singletons,
 };

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use warp::tui_export::TerminalModel;
+use shellomancy::tui_export::TerminalModel;
 use warpui::EntityIdMap;
 use warpui_core::App;
 use warpui_core::elements::tui::{TuiConstraint, TuiElement, TuiLayoutContext, TuiSize};

@@ -12,7 +12,7 @@
 
 use std::cell::Cell;
 
-use warp::tui_export::{AIConversationId, OZ_ENVIRONMENTS_URL};
+use shellomancy::tui_export::{AIConversationId, OZ_ENVIRONMENTS_URL};
 use warpui_core::elements::CrossAxisAlignment;
 use warpui_core::elements::tui::{
     Modifier, TuiChildView, TuiConstraint, TuiContainer, TuiElement, TuiFlex, TuiLayoutContext,

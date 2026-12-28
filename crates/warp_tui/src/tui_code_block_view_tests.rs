@@ -1,5 +1,5 @@
 use futures::channel::oneshot;
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, App};
 use warpui_core::elements::tui::{TuiBufferExt, TuiRect};

@@ -14,12 +14,12 @@
 //! - Scroll helpers (`center_cursor_vertically`, `scroll_half_page_*`) — no-op.
 //!
 
+use shellomancy::editor::{CodeEditorModel, LineBound};
 use vim::vim::{
     BracketChar, CharacterMotion, Direction, FindCharMotion, FirstNonWhitespaceMotion,
     InsertPosition, LineMotion, ModeTransition, MotionType, VimHandler, VimMode, VimMotion,
     VimOperand, VimOperator, VimTextObject, WordMotion,
 };
-use warp::editor::{CodeEditorModel, LineBound};
 use warp_editor::content::buffer::AutoScrollBehavior;
 use warp_editor::model::{CoreEditorModel, PlainTextEditorModel};
 use warp_editor::selection::{TextDirection, TextUnit};

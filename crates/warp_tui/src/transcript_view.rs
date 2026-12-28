@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use parking_lot::FairMutex;
 #[cfg(test)]
-use warp::tui_export::AIBlockModel;
-use warp::tui_export::{
+use shellomancy::tui_export::AIBlockModel;
+use shellomancy::tui_export::{
     AIAgentActionId, AIAgentExchangeId, AIBlockModelImpl, AIConversationId, BlockHeightItem,
     BlockIndex, BlockPadding, BlockSpacing, BlocklistAIActionModel, BlocklistAIHistoryEvent,
     BlocklistAIHistoryModel, ConversationBlockRestorationPlan, ModelEventDispatcher,

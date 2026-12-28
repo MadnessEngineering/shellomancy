@@ -1,4 +1,4 @@
-use warp::tui_export::HandoffPrepareError;
+use shellomancy::tui_export::HandoffPrepareError;
 
 use super::TuiHandoffModel;
 

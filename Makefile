@@ -113,10 +113,10 @@ install-open: ## make install, then launch it
 	./script/install_local --open
 
 check: ## cargo check the app and its tests
-	cargo check -p warp --tests
+	cargo check -p shellomancy --tests
 
 test: prune ## App unit tests whose names match T: make test T=move_to_window
-	cargo test -p warp --lib -- $(T)
+	cargo test -p shellomancy --lib -- $(T)
 
 test-client: ## Python control-client tests
 	python3 -m unittest discover -s script/shellomancy_client

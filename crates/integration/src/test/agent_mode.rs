@@ -8,16 +8,16 @@ use std::time::Duration;
 use lazy_static::lazy_static;
 use pathfinder_geometry::vector::{Vector2F, vec2f};
 use settings::ToggleableSetting;
-use warp::cmd_or_ctrl_shift;
-use warp::features::FeatureFlag;
-use warp::integration_testing::clipboard::assert_clipboard_contains_string;
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::terminal::{
+use shellomancy::cmd_or_ctrl_shift;
+use shellomancy::features::FeatureFlag;
+use shellomancy::integration_testing::clipboard::assert_clipboard_contains_string;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::terminal::{
     assert_view_has_text_selection, clear_blocklist_to_remove_bootstrapped_blocks,
     execute_echo_str, wait_until_bootstrapped_single_pane_for_tab,
 };
-use warp::integration_testing::view_getters::single_terminal_view_for_tab;
-use warp::settings::SelectionSettings;
+use shellomancy::integration_testing::view_getters::single_terminal_view_for_tab;
+use shellomancy::settings::SelectionSettings;
 use warp_multi_agent_api as api;
 use warpui_core::integration::TestStep;
 use warpui_core::text::SelectionType;

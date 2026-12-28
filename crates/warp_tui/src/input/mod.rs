@@ -2,7 +2,7 @@
 //!
 //! The key types are:
 //! - [`view::TuiInputView`] — ratatui-rendered view implementing [`TuiView`], backed
-//!   by a [`warp::editor::CodeEditorModel`] in char-cell mode
+//!   by a [`shellomancy::editor::CodeEditorModel`] in char-cell mode
 //! - [`view::TuiInputViewEvent`] — events emitted by the view (e.g. `Submitted`)
 //!
 //! TUI-specific prompt policy lives on the view.

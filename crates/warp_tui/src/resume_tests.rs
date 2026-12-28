@@ -1,4 +1,4 @@
-use warp::tui_export::ServerConversationToken;
+use shellomancy::tui_export::ServerConversationToken;
 
 use super::TuiExitSummaryHandle;
 

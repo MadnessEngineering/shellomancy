@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::FairMutex;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentActionId, AIConversationId, AgentInteractionMetadata, Appearance, BlockId,
     TerminalModel, TranscriptScope,
 };

@@ -1,7 +1,7 @@
 //! TUI input detection coordination and Agent-biased classification gating.
 //!
 //! The parser, completion context, and
-//! [`BlocklistAIInputModel`](warp::tui_export::BlocklistAIInputModel) classifier
+//! [`BlocklistAIInputModel`](shellomancy::tui_export::BlocklistAIInputModel) classifier
 //! are shared with the GUI input. The orchestration remains frontend-specific:
 //! GUI input detection is coupled to command decorations, parsed-token caching,
 //! shared-session edits, and GUI suggestion modes, while the TUI owns a
@@ -11,7 +11,7 @@
 
 use std::time::Duration;
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     InputType, SlashCommandDataSource as _, parse_current_commands_and_tokens,
     tui_completion_context_has_exact_command, tui_completion_session_context,
 };

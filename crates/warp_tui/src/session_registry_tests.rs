@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use warp::tui_export::register_tui_session_view_test_singletons;
+use shellomancy::tui_export::register_tui_session_view_test_singletons;
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, ReadModel, SingletonEntity as _, UpdateModel};
 use warpui_core::App;

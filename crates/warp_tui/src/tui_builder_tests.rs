@@ -2,7 +2,7 @@
 use std::time::Duration;
 
 use pathfinder_color::ColorU;
-use warp::tui_export::{dark_theme, light_theme};
+use shellomancy::tui_export::{dark_theme, light_theme};
 use warp_core::ui::color::blend::Blend;
 use warp_core::ui::theme::Fill as ThemeFill;
 use warp_core::ui::theme::color::internal_colors;

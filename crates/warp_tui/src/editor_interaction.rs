@@ -1,7 +1,7 @@
 use std::ops::Range;
 
+use shellomancy::editor::CodeEditorModel;
 use string_offset::CharOffset;
-use warp::editor::CodeEditorModel;
 use warp_editor::model::{CoreEditorModel, PlainTextEditorModel};
 use warp_editor::render::model::CharCellState;
 use warp_editor::selection::{TextDirection, TextUnit};

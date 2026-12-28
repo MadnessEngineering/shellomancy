@@ -1,15 +1,15 @@
 use regex::Regex;
-use warp::integration_testing::goto_line::{
+use shellomancy::integration_testing::goto_line::{
     assert_code_editor_line_numbers, assert_cursor_at_line, assert_cursor_at_line_and_column,
     assert_goto_line_dialog_is_open, goto_line_confirm, open_goto_line_dialog,
     set_code_editor_line_number_mode,
 };
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::tab::assert_pane_title;
-use warp::integration_testing::terminal::wait_until_bootstrapped_single_pane_for_tab;
-use warp::integration_testing::view_getters::{pane_group_view, workspace_view};
-use warp::settings::CodeEditorLineNumberMode;
-use warp::workspace::WorkspaceAction;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::tab::assert_pane_title;
+use shellomancy::integration_testing::terminal::wait_until_bootstrapped_single_pane_for_tab;
+use shellomancy::integration_testing::view_getters::{pane_group_view, workspace_view};
+use shellomancy::settings::CodeEditorLineNumberMode;
+use shellomancy::workspace::WorkspaceAction;
 use warpui_core::{App, async_assert_eq};
 
 use super::{Builder, new_builder};

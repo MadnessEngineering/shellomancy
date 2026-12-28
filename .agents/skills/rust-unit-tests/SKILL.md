@@ -155,8 +155,8 @@ If you can't make a test deterministic quickly, quarantine it (`#[ignore]` with 
 
 ```rust
 use warpui::App;
-// In app crate tests prefer `crate::test_util::...`; from other crates use `warp::test_util::...`.
-use warp::test_util::{terminal::initialize_app_for_terminal_view, add_window_with_terminal};
+// In app crate tests prefer `crate::test_util::...`; from other crates use `shellomancy::test_util::...`.
+use shellomancy::test_util::{terminal::initialize_app_for_terminal_view, add_window_with_terminal};
 
 #[test]
 fn example() {
@@ -194,7 +194,7 @@ VirtualFS::test("case", |_dirs, mut fs| {
 ```
 - Feature flags (scoped):
 ```rust
-use warp::features::FeatureFlag; // or `use crate::features::FeatureFlag;` inside the app crate
+use shellomancy::features::FeatureFlag; // or `use crate::features::FeatureFlag;` inside the app crate
 let _flag = FeatureFlag::CreatingSharedSessions.override_enabled(true);
 ```
 - UI numeric assertions (lines):

@@ -6475,7 +6475,9 @@ pub(super) fn render_settings_popup(
         state.sort_by_claude_activity_mouse_state.clone(),
         WorkspaceAction::ToggleSortTabsByClaudeActivity,
         Some(ShowToggleInfoTooltip {
-            mouse_state: state.sort_by_claude_activity_info_tooltip_mouse_state.clone(),
+            mouse_state: state
+                .sort_by_claude_activity_info_tooltip_mouse_state
+                .clone(),
             tooltip_text: "Active tabs move up and hold their place until idle 30 min",
         }),
         appearance,

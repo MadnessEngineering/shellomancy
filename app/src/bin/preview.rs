@@ -6,7 +6,7 @@ use anyhow::Result;
 use warp_core::channel::{Channel, ChannelState};
 use warp_core::features;
 
-// Simple wrapper around warp::run() for feature preview channel builds.
+// Simple wrapper around shellomancy::run() for feature preview channel builds.
 fn main() -> Result<()> {
     ChannelState::set(
         ChannelState::new(
@@ -17,5 +17,5 @@ fn main() -> Result<()> {
         .with_additional_features(&[features::FeatureFlag::ForceLogin]),
     );
 
-    warp::run()
+    shellomancy::run()
 }

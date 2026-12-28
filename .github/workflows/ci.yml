@@ -669,7 +669,7 @@ jobs:
           fi
           # Workspace feature unification enables `warp/tui` through the `warp_tui` package.
           # Also lint the default GUI configuration used by `cargo run` and `./script/run`.
-          cargo clippy --locked -p warp --all-targets --tests -- -D warnings
+          cargo clippy --locked -p shellomancy --all-targets --tests -- -D warnings
         env:
           # Attach the GitHub auth token so that requests to the GitHub API
           # don't get rate limited during compilation (e.g.: retrieving
@@ -871,7 +871,7 @@ jobs:
           is_self_hosted: false
 
       - name: Verify compilation with the agent_mode_evals feature
-        run: cargo check --locked -p warp --lib --features agent_mode_evals
+        run: cargo check --locked -p shellomancy --lib --features agent_mode_evals
         env:
           # Attach the GitHub auth token so that requests to the GitHub API
           # don't get rate limited during compilation (e.g.: retrieving

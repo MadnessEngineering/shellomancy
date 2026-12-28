@@ -3,9 +3,9 @@ use ai::api_keys::{
     ApiKeyManager, CustomEndpoint, CustomEndpointDefinitions, CustomEndpointModel,
     CustomEndpointSchema,
 };
-use warp::editor::CodeEditorModel;
-use warp::settings::AISettings;
-use warp::tui_export::{UserWorkspaces, register_tui_session_view_test_singletons};
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::settings::AISettings;
+use shellomancy::tui_export::{UserWorkspaces, register_tui_session_view_test_singletons};
 use warp_editor::model::CoreEditorModel;
 use warpui::SingletonEntity as _;
 use warpui_core::{App, ModelHandle};

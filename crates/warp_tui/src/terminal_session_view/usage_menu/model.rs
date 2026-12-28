@@ -1,5 +1,5 @@
 use chrono::Utc;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIRequestUsageModel, AiCreditsUsageAndCostType, AuthStateProvider, BonusGrantType,
     UsageVisibilityGranularity, UserWorkspaces,
 };

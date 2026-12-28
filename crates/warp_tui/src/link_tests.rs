@@ -1,4 +1,4 @@
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warpui_core::App;
 use warpui_core::elements::CrossAxisAlignment;
 use warpui_core::elements::tui::{Modifier, TuiBufferExt, TuiElement, TuiFlex, TuiRect};

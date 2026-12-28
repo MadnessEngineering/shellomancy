@@ -25,8 +25,8 @@ use ai::agent::action::FileEdit;
 use ai::agent::action_result::{AIAgentActionResultType, RequestFileEditsResult};
 use ai::diff_validation::{DiffDelta, DiffType};
 use itertools::Itertools;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentActionId, AIConversationId, BlocklistAIActionEvent,
     BlocklistAIActionModel, CancellationReason, DiffSessionType, FileDiff,
     convert_file_edits_to_file_diffs,

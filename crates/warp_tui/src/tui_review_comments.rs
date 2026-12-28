@@ -3,7 +3,7 @@ use ai::agent::action::{
     group_review_comment_threads,
 };
 use markdown_parser::parse_markdown;
-use warp::tui_export::{AIActionStatus, AIAgentAction};
+use shellomancy::tui_export::{AIActionStatus, AIAgentAction};
 use warpui_core::AppContext;
 use warpui_core::elements::tui::{Modifier, TuiContainer, TuiElement, TuiFlex, TuiText};
 

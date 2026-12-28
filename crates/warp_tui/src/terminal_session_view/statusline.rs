@@ -3,12 +3,12 @@
 use std::time::Duration;
 
 use chrono::{Local, NaiveDateTime};
-use vim::vim::{MotionType, VimMode};
-use warp::settings::{AISettings, TuiStatuslineConfig, TuiStatuslineItem};
-use warp::tui_export::{
+use shellomancy::settings::{AISettings, TuiStatuslineConfig, TuiStatuslineItem};
+use shellomancy::tui_export::{
     ConversationUsageTotals, GitRepoModels, GitStatusMetadata, LLMPreferences, ResolvedTeamScope,
     UserWorkspaces,
 };
+use vim::vim::{MotionType, VimMode};
 use warp_util::local_or_remote_path::LocalOrRemotePath;
 use warpui::SingletonEntity;
 use warpui_core::elements::tui::{

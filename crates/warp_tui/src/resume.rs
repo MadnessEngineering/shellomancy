@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use warp::tui_export::ServerConversationToken;
+use shellomancy::tui_export::ServerConversationToken;
 
 /// Carries the selected server token across application teardown.
 #[derive(Clone, Default)]

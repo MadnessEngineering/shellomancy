@@ -3,9 +3,9 @@
 use ai::LLMProvider;
 use ai::api_keys::{ApiKeyManager, ApiKeyManagerEvent, CustomEndpointId};
 use ai::grok_subscription::oauth::OauthAttempt;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::settings::{AISettings, AISettingsChangedEvent};
-use warp::tui_export::{TeamContextResolver, UserWorkspaces};
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::settings::{AISettings, AISettingsChangedEvent};
+use shellomancy::tui_export::{TeamContextResolver, UserWorkspaces};
 use warp_core::features::FeatureFlag;
 use warp_core::settings::ToggleableSetting as _;
 use warp_editor::model::CoreEditorModel;

@@ -11,12 +11,12 @@
 //! wrapper.
 //!
 //! [`TuiTerminalSessionView`]: crate::terminal_session_view::TuiTerminalSessionView
-//! [`TerminalModel::is_alt_screen_active`]: warp::tui_export::TerminalModel
+//! [`TerminalModel::is_alt_screen_active`]: shellomancy::tui_export::TerminalModel
 
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use warp::tui_export::{TermMode, TerminalModel};
+use shellomancy::tui_export::{TermMode, TerminalModel};
 use warp_terminal::model::grid::Dimensions as _;
 use warpui_core::AppContext;
 use warpui_core::elements::tui::{

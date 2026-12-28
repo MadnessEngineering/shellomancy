@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use warp::settings::{TuiStatuslineConfig, TuiStatuslineItem};
-use warp::tui_export::{
+use shellomancy::settings::{TuiStatuslineConfig, TuiStatuslineItem};
+use shellomancy::tui_export::{
     AskUserQuestionAction, AskUserQuestionItem, AskUserQuestionOption, AskUserQuestionSession,
     AskUserQuestionType, OptionRow, OptionSnapshot, OptionSourceStatus, QuestionDraft,
 };

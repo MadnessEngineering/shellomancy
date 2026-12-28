@@ -16,7 +16,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIConversation, AIConversationId, AgentRunDisplayStatus, AmbientAgentTaskId,
     BlocklistAIHistoryEvent, BlocklistAIHistoryModel, CloudAgentStartupIssue,
     CloudConversationData, ConversationStatus, Harness, LoadedSubtreeRollup,
@@ -118,7 +118,7 @@ pub(crate) enum TuiOrchestrationEvent {
         request: Box<StartAgentRequest>,
         model_id: Option<String>,
         working_directory: Option<PathBuf>,
-        task_id: warp::tui_export::AmbientAgentTaskId,
+        task_id: shellomancy::tui_export::AmbientAgentTaskId,
         conversation_name: String,
     },
     CreateRemoteChildSession {
@@ -157,7 +157,7 @@ pub(crate) struct MaterializedLocalOzChildSession {
     pub(crate) session_view: ViewHandle<TuiTerminalSessionView>,
     pub(crate) request: StartAgentRequest,
     pub(crate) model_id: Option<String>,
-    pub(crate) task_id: warp::tui_export::AmbientAgentTaskId,
+    pub(crate) task_id: shellomancy::tui_export::AmbientAgentTaskId,
     pub(crate) conversation_name: String,
 }
 
@@ -676,7 +676,7 @@ impl TuiOrchestrationModel {
         conversation_id: AIConversationId,
         child_surface_id: EntityId,
         cloud_run_state: ModelHandle<TuiCloudRunState>,
-        result: Result<warp::tui_export::SpawnAgentResponse, CloudAgentStartupIssue>,
+        result: Result<shellomancy::tui_export::SpawnAgentResponse, CloudAgentStartupIssue>,
         ctx: &mut ModelContext<Self>,
     ) {
         match result {

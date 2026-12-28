@@ -9,8 +9,10 @@
 //! (the footer entry today, the transcript/loading-indicator usage row next —
 //! CODE-1832).
 
-use warp::settings::TuiUsageDisplayMode;
-use warp::tui_export::{ChargeUnit, ConversationUsageTotals, format_credits, format_dollars};
+use shellomancy::settings::TuiUsageDisplayMode;
+use shellomancy::tui_export::{
+    ChargeUnit, ConversationUsageTotals, format_credits, format_dollars,
+};
 use warpui_core::AppContext;
 use warpui_core::elements::MouseStateHandle;
 use warpui_core::elements::tui::{TuiElement, TuiEventContext, TuiHoverable, TuiText};

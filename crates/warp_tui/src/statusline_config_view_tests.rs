@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use warp::settings::{TuiStatuslineConfig, TuiStatuslineItem};
-use warp::tui_export::Appearance;
+use shellomancy::settings::{TuiStatuslineConfig, TuiStatuslineItem};
+use shellomancy::tui_export::Appearance;
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, App};
 use warpui_core::TypedActionView as _;

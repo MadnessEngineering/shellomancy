@@ -1,22 +1,22 @@
 use std::collections::HashMap;
 
 use settings::Setting as _;
-use warp::integration_testing::command_search::{
+use shellomancy::integration_testing::command_search::{
     assert_command_search_has_results, assert_command_search_is_open,
     assert_history_filter_is_active,
 };
-use warp::integration_testing::input::assert_workflow_info_box_is_open;
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::terminal::{
+use shellomancy::integration_testing::input::assert_workflow_info_box_is_open;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::terminal::{
     assert_input_editor_contents, wait_until_bootstrapped_single_pane_for_tab,
 };
-use warp::integration_testing::view_getters::single_input_view;
-use warp::integration_testing::{self};
-use warp::search::command_search::settings::ShowGlobalWorkflowsInUniversalSearch;
-use warp::sqlite_testing::set_user_and_hostname_for_commands;
-use warp::terminal::input::Input;
-use warp::terminal::model::session::get_local_hostname;
-use warp::terminal::shell::ShellType;
+use shellomancy::integration_testing::view_getters::single_input_view;
+use shellomancy::integration_testing::{self};
+use shellomancy::search::command_search::settings::ShowGlobalWorkflowsInUniversalSearch;
+use shellomancy::sqlite_testing::set_user_and_hostname_for_commands;
+use shellomancy::terminal::input::Input;
+use shellomancy::terminal::model::session::get_local_hostname;
+use shellomancy::terminal::shell::ShellType;
 use warpui_core::{ViewHandle, async_assert};
 
 use super::{TEST_ONLY_ASSETS, new_builder};

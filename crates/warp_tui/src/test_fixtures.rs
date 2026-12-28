@@ -4,8 +4,8 @@ use std::any::Any;
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use warp::settings::SettingsFileError;
-use warp::tui_export::{
+use shellomancy::settings::SettingsFileError;
+use shellomancy::tui_export::{
     AIConversationAutoexecuteMode, ActiveSession, Appearance, BlocklistAIActionModel,
     BlocklistAIHistoryModel, ConversationSelection, ConversationSelectionHandle,
     GetRelevantFilesController, ModelEventDispatcher, Sessions, TerminalManagerTrait,

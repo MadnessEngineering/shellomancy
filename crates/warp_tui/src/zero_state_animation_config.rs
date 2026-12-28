@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use warp::settings::{TuiZeroStateObject, TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent};
+use shellomancy::settings::{
+    TuiZeroStateObject, TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent,
+};
 use warp_core::safe_warn;
 use warp_core::settings::Setting;
 use warpui::SingletonEntity;
@@ -203,9 +205,9 @@ impl Default for ZeroStateAnimationConfig {
             active_object: TuiZeroStateObject::BuiltIn,
             shape: Arc::new(ZeroStateShape::BuiltInWarp),
             rotation_period: Duration::from_secs_f64(
-                warp::settings::DEFAULT_TUI_ZERO_STATE_ROTATION_PERIOD_SECONDS,
+                shellomancy::settings::DEFAULT_TUI_ZERO_STATE_ROTATION_PERIOD_SECONDS,
             ),
-            extrusion_depth: warp::settings::DEFAULT_TUI_ZERO_STATE_EXTRUSION_DEPTH,
+            extrusion_depth: shellomancy::settings::DEFAULT_TUI_ZERO_STATE_EXTRUSION_DEPTH,
             load_failure: None,
         }
     }

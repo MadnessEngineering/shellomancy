@@ -4,7 +4,7 @@ use std::rc::Rc;
 use ai::agent::orchestration_config::{
     OrchestrationConfig, OrchestrationConfigStatus, OrchestrationExecutionMode,
 };
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionId, AIAgentActionType, AIConversationId,
     Appearance, AuthSecretSelection, Harness, OptionRow, OptionSnapshot, OptionSourceStatus,
     OrchestrationConfigState, OrchestrationEditState, ResolvedTeamScope, RunAgentsAgentRunConfig,

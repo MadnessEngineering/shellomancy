@@ -15,8 +15,8 @@ use ai::api_keys::{ApiKeyManager, ApiKeyManagerEvent};
 use ai::project_context::model::{
     ProjectContextModel, ProjectContextModelEvent, ProjectRulesResult,
 };
-use warp::settings::{TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent};
-use warp::tui_export::{
+use shellomancy::settings::{TuiZeroStateSettings, TuiZeroStateSettingsChangedEvent};
+use shellomancy::tui_export::{
     ActiveSession, ActiveSessionEvent, ChangelogModel, ChangelogModelEvent, ChangelogState,
     SkillManager, SkillManagerEvent, TuiMcpManager, TuiMcpServerStatus, TuiUserInfoManager,
     TuiUserInfoManagerEvent, TuiUserInfoSnapshot,
@@ -839,7 +839,7 @@ impl McpStatusCounts {
     }
 }
 
-fn mcp_status_label(snapshot: &warp::tui_export::TuiMcpSnapshot) -> (String, bool) {
+fn mcp_status_label(snapshot: &shellomancy::tui_export::TuiMcpSnapshot) -> (String, bool) {
     if snapshot.servers.is_empty() && snapshot.diagnostics.is_empty() {
         return ("No servers available · run /mcp".to_owned(), false);
     }

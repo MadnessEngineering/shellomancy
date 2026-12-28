@@ -4,7 +4,7 @@ use std::sync::{Arc, Weak};
 use std::{error, fmt};
 
 use parking_lot::FairMutex;
-use warp::tui_export::{BlocklistAIInputModel, CLISubagentController, TerminalModel};
+use shellomancy::tui_export::{BlocklistAIInputModel, CLISubagentController, TerminalModel};
 use warpui_core::keymap::Context;
 use warpui_core::{
     AppContext, Entity, ModelContext, ModelHandle, ViewHandle, WeakModelHandle, WeakViewHandle,

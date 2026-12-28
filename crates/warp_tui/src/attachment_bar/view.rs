@@ -1,4 +1,4 @@
-use warp::tui_export::AttachmentType;
+use shellomancy::tui_export::AttachmentType;
 use warpui_core::elements::MouseStateHandle;
 use warpui_core::elements::tui::{TuiElement, TuiFlex, TuiHoverable, TuiText};
 use warpui_core::keymap::EditableBinding;

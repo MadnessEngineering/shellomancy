@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warpui::event::ModifiersState;
 use warpui::{App, EntityId, EntityIdMap};
 use warpui_core::elements::tui::{

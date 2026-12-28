@@ -3,15 +3,15 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use itertools::Itertools as _;
+use shellomancy::integration_testing::terminal::util::{
+    ExpectedOutput, current_shell_starter_and_version, default_histfile_directory,
+};
+use shellomancy::integration_testing::view_getters;
+use shellomancy::terminal::shell;
+use shellomancy::terminal::shell::ShellType;
 use strum::IntoEnumIterator;
 use strum_macros::EnumIter;
 use version_compare::Version;
-use warp::integration_testing::terminal::util::{
-    ExpectedOutput, current_shell_starter_and_version, default_histfile_directory,
-};
-use warp::integration_testing::view_getters;
-use warp::terminal::shell;
-use warp::terminal::shell::ShellType;
 use warpui_core::{App, WindowId};
 
 use crate::builder::cargo_target_tmpdir;

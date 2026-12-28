@@ -8,12 +8,12 @@ use ai::api_keys::{
 };
 use channel_versions::{Changelog, MarkdownSection, Section};
 use chrono::DateTime;
-use uuid::Uuid;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     TuiMcpConfigDiagnostic, TuiMcpServerId, TuiMcpServerSnapshot, TuiMcpServerSource,
     TuiMcpServerStatus, TuiMcpSnapshot, TuiMcpTransport, TuiUserInfoSnapshot,
     register_tui_session_view_test_singletons,
 };
+use uuid::Uuid;
 use warpui::{EntityIdMap, SingletonEntity};
 use warpui_core::elements::animation::AnimationClock;
 use warpui_core::elements::tui::{

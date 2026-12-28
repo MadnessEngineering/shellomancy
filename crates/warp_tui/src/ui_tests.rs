@@ -3,8 +3,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use warp::appearance::Appearance;
-use warp::tui_export::{dark_theme, light_theme};
+use shellomancy::appearance::Appearance;
+use shellomancy::tui_export::{dark_theme, light_theme};
 use warpui::SingletonEntity;
 use warpui_core::elements::MouseStateHandle;
 use warpui_core::elements::animation::AnimationClock;

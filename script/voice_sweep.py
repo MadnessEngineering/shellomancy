@@ -31,7 +31,7 @@ Mapping file: a JSON list of entries.
 
 Every replacement's count is checked before anything is written, so a mapping
 that has gone stale fails cleanly instead of half-applying. Neither standard nor
-shellomancer wording may say "Warp". After applying: `cargo check -p warp`,
+shellomancer wording may say "Warp". After applying: `cargo check -p shellomancy`,
 `cargo test -p madness_themes`, commit and push madness-themes, then commit
 here with the submodule bump.
 """

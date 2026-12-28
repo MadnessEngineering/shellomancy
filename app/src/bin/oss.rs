@@ -13,7 +13,7 @@ use warp_core::features::FeatureFlag;
 /// `channel_versions.json`, `Shellomancy-arm64.dmg` and its `.sha256`.
 const RELEASES_URL: &str = "https://github.com/MadnessEngineering/shellomancy/releases";
 
-// Simple wrapper around warp::run() for Shellomancy (the Warp OSS channel, rebranded).
+// Simple wrapper around shellomancy::run() for Shellomancy (the Warp OSS channel, rebranded).
 fn main() -> Result<()> {
     let mut state = ChannelState::new(
         Channel::Oss,
@@ -46,7 +46,7 @@ fn main() -> Result<()> {
     state = state.with_disabled_features(&disabled);
     ChannelState::set(state);
 
-    warp::run()
+    shellomancy::run()
 }
 
 // If we're not using an external plist, embed the following as the Info.plist.

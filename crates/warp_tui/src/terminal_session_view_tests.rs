@@ -7,20 +7,18 @@ use ai::LLMProvider;
 use ai::api_keys::ApiKeyManager;
 use chrono::NaiveDate;
 use instant::Instant;
-use string_offset::CharOffset;
-use tempfile::TempDir;
-use warp::appearance::Appearance;
+use shellomancy::appearance::Appearance;
 #[cfg(feature = "voice_input")]
-use warp::settings::TuiVoiceSettings;
-use warp::settings::{
+use shellomancy::settings::TuiVoiceSettings;
+use shellomancy::settings::{
     AISettings, SettingsFileError, TuiStatuslineConfig, TuiStatuslineItem, TuiTheme,
     TuiThemeSettings, TuiUsageDisplayMode, TuiVoiceInputHoldKey, TuiZeroStateObject,
 };
-use warp::terminal::model::ansi::{Handler, InputBufferValue, Mode};
-use warp::terminal::model::session::SessionInfo;
-use warp::terminal::model::session::command_executor::LocalCommandExecutor;
-use warp::terminal::shell::ShellType;
-use warp::tui_export::{
+use shellomancy::terminal::model::ansi::{Handler, InputBufferValue, Mode};
+use shellomancy::terminal::model::session::SessionInfo;
+use shellomancy::terminal::model::session::command_executor::LocalCommandExecutor;
+use shellomancy::terminal::shell::ShellType;
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionType, AIAgentExchangeId, AIAgentInput,
     AIAgentOutput, AIAgentOutputMessage, AIAgentOutputMessageType, AIAgentTodo, AIAgentTodoList,
     AIBlockModel, AIBlockOutputStatus, AIConversationAutoexecuteMode, AIConversationId,
@@ -37,6 +35,8 @@ use warp::tui_export::{
     register_tui_session_view_test_singletons, set_tui_default_team_admin_for_test,
     set_tui_workspace_teams_for_test, slash_commands,
 };
+use string_offset::CharOffset;
+use tempfile::TempDir;
 use warp_core::channel::{Channel, ChannelState};
 use warp_core::features::FeatureFlag;
 use warp_core::settings::Setting as _;
@@ -2410,7 +2410,7 @@ fn fork_slash_command_replaces_the_surface_and_renders_original_resume_guidance(
         let (view, _) = add_focus_test_session(&mut app, &fixture, true);
         let (model_event_sender, _model_event_receiver) = std::sync::mpsc::sync_channel(2);
         app.update(|ctx| {
-            warp::tui_export::GlobalResourceHandlesProvider::handle(ctx).update(
+            shellomancy::tui_export::GlobalResourceHandlesProvider::handle(ctx).update(
                 ctx,
                 |provider, _| {
                     provider.set_model_event_sender_for_test(model_event_sender);
@@ -6413,7 +6413,7 @@ fn escape_with_root_selected_clears_tab_focus_without_switching() {
 /// filtered registry.
 #[test]
 fn vim_mode_slash_command_is_registered_in_command_registry() {
-    use warp::tui_export::SlashCommandSurfaces;
+    use shellomancy::tui_export::SlashCommandSurfaces;
 
     let cmd = &slash_commands::VIM_MODE;
     assert_eq!(cmd.name, "/vim-mode");
@@ -6435,7 +6435,7 @@ fn vim_mode_slash_command_is_registered_in_command_registry() {
 #[test]
 fn vim_mode_slash_command_persists_toggle() {
     App::test((), |mut app| async move {
-        use warp::settings::AppEditorSettings;
+        use shellomancy::settings::AppEditorSettings;
         use warpui::SingletonEntity as _;
 
         let fixture = focus_test_fixture(&mut app);
@@ -6568,7 +6568,7 @@ fn copy_debugging_id_footer_hint_renders_in_session() {
 #[test]
 fn vim_mode_indicator_shown_only_when_vim_mode_is_enabled() {
     App::test((), |mut app| async move {
-        use warp::settings::AppEditorSettings;
+        use shellomancy::settings::AppEditorSettings;
         use warpui::SingletonEntity as _;
 
         let fixture = focus_test_fixture(&mut app);
@@ -7300,9 +7300,9 @@ fn set_teams_and_register_window(
     app: &mut App,
     names: &[&str],
     window_id: warpui::WindowId,
-) -> Vec<warp::tui_export::ServerId> {
-    let team_uids: Vec<warp::tui_export::ServerId> = (1..=names.len() as i64)
-        .map(warp::tui_export::ServerId::from)
+) -> Vec<shellomancy::tui_export::ServerId> {
+    let team_uids: Vec<shellomancy::tui_export::ServerId> = (1..=names.len() as i64)
+        .map(shellomancy::tui_export::ServerId::from)
         .collect();
     let teams = team_uids
         .iter()

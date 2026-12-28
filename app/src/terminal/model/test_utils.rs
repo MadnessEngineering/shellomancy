@@ -113,7 +113,7 @@ fn block_padding() -> BlockPadding {
 /// prompt:
 ///
 /// ```no_run
-/// # use warp::terminal::model::test_utils::TestBlockListBuilder;
+/// # use shellomancy::terminal::model::test_utils::TestBlockListBuilder;
 /// let block_list = TestBlockListBuilder::new()
 ///     .with_honor_ps1(true)
 ///     .build();
@@ -125,10 +125,10 @@ fn block_padding() -> BlockPadding {
 /// the channel event proxy:
 ///
 /// ```no_run
-/// # use warp::terminal::event::{BlockType, Event};
-/// # use warp::terminal::event_listener::ChannelEventListener;
-/// # use warp::terminal::model::block::SerializedBlock;
-/// # use warp::terminal::model::test_utils::TestBlockListBuilder;
+/// # use shellomancy::terminal::event::{BlockType, Event};
+/// # use shellomancy::terminal::event_listener::ChannelEventListener;
+/// # use shellomancy::terminal::model::block::SerializedBlock;
+/// # use shellomancy::terminal::model::test_utils::TestBlockListBuilder;
 ///
 /// let (events_tx, events_rx) = async_channel::unbounded();
 /// let channel_event_proxy = ChannelEventListener::builder_for_test()
@@ -221,7 +221,7 @@ impl Default for TestBlockListBuilder<'_> {
 /// For example, to create a [`Block`] that respects the user's custom prompt:
 ///
 /// ```no_run
-/// # use warp::terminal::model::test_utils::TestBlockBuilder;
+/// # use shellomancy::terminal::model::test_utils::TestBlockBuilder;
 /// let block = TestBlockBuilder::new()
 ///     .with_honor_ps1(true)
 ///     .build();

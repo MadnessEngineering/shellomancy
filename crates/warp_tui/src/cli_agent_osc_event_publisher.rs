@@ -2,7 +2,7 @@ use std::env;
 use std::ffi::OsStr;
 use std::io::{self, Write};
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentActionResultType, AIAgentActionType, AIAgentTextSection,
     AIConversationId, ActiveSession, BlocklistAIActionEvent, BlocklistAIActionModel,
     BlocklistAIHistoryEvent, BlocklistAIHistoryModel, ConversationSelectionHandle,

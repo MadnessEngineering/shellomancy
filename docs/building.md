@@ -67,7 +67,7 @@ It installs a debug build, but Warp's dogfood features (memory stats under every
 Type-check without Metal (the empty-shader escape hatch is upstream's):
 
 ```sh
-WARP_LOCAL_SKIP_METAL=1 cargo check -p warp --features gui,warp_control_cli --bin warp-oss
+WARP_LOCAL_SKIP_METAL=1 cargo check -p shellomancy --features gui,warp_control_cli --bin warp-oss
 ```
 
 This took about 5 minutes cold on the build machine and is the check used for every Shellomancy commit so far. The app it would produce has no shaders, so don't run it.
@@ -78,7 +78,7 @@ Tests used for Shellomancy changes (all with `WARP_LOCAL_SKIP_METAL=1`):
 cargo test -p warp_core --features local_fs
 cargo test -p local_control
 cargo test -p warp_cli
-cargo test -p warp --lib -- settings_view:: local_control:: settings::local_control
+cargo test -p shellomancy --lib -- settings_view:: local_control:: settings::local_control
 python3 -m unittest discover -s script/shellomancy_client
 ```
 

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use warp::editor::CodeEditorModel;
-use warp::tui_export::{
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::tui_export::{
     ActiveSession, BlocklistAIContextEvent, BlocklistAIContextModel, BlocklistAIInputModel,
     InputType, InputTypeAutoDetectionSource, LLMPreferences, MAX_IMAGE_COUNT_FOR_QUERY,
     PendingAttachmentSummary, TeamContextResolver,
@@ -114,7 +114,7 @@ impl TuiAttachmentModel {
             TuiAttachmentSnapshot {
                 selected: Some(PendingAttachmentSummary {
                     index: count.saturating_sub(1),
-                    attachment_type: warp::tui_export::AttachmentType::Image,
+                    attachment_type: shellomancy::tui_export::AttachmentType::Image,
                     file_name: file_name.clone(),
                 }),
                 position: Some(count),

@@ -12,7 +12,9 @@
 //! through [`TuiOptionSelector::handle_back`].
 use std::collections::{HashMap, HashSet};
 
-use warp::tui_export::{OptionBadge, OptionFooter, OptionRow, OptionSnapshot, OptionSourceStatus};
+use shellomancy::tui_export::{
+    OptionBadge, OptionFooter, OptionRow, OptionSnapshot, OptionSourceStatus,
+};
 use warp_search_core::inline_menu::InlineMenuSelection;
 use warpui_core::elements::MouseStateHandle;
 use warpui_core::elements::tui::{

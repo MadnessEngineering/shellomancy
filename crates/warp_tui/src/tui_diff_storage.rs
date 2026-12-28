@@ -13,7 +13,7 @@ use ai::agent::action_result::RequestFileEditsResult;
 use ai::diff_validation::{DiffDelta, DiffType};
 use futures::FutureExt;
 use futures::future::BoxFuture;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     DiffSessionType, DiffStorage, DiffStorageHelper, FileDiff, FileSnapshot, RegisteredDiffStorage,
     SaveFuture, UpdatedFileState, changed_lines_from_op,
 };

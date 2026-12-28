@@ -1,6 +1,6 @@
 //! Reusable interaction for TUI tool-call permission requests.
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentActionId, BlocklistAIActionEvent, BlocklistAIActionModel, OptionFooter, OptionRow,
     OptionSnapshot, OptionSourceStatus,
 };

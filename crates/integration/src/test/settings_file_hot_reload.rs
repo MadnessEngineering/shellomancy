@@ -7,10 +7,10 @@
 use std::time::Duration;
 
 use settings::Setting as _;
-use warp::features::FeatureFlag;
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::terminal::wait_until_bootstrapped_single_pane_for_tab;
-use warp::settings::FontSettings;
+use shellomancy::features::FeatureFlag;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::terminal::wait_until_bootstrapped_single_pane_for_tab;
+use shellomancy::settings::FontSettings;
 use warpui_core::integration::TestStep;
 use warpui_core::{SingletonEntity, async_assert_eq};
 
@@ -18,7 +18,7 @@ use super::{Builder, new_builder};
 
 /// Helper: returns the path to the TOML settings file.
 fn toml_file_path() -> std::path::PathBuf {
-    warp::settings::user_preferences_toml_file_path()
+    shellomancy::settings::user_preferences_toml_file_path()
 }
 
 /// Verifies the full settings hot-reload pipeline end-to-end: the filesystem

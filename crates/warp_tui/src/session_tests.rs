@@ -2,7 +2,7 @@ use std::io;
 
 use ai::LLMProvider;
 use clap::Parser;
-use warp::tui_export::register_tui_session_view_test_singletons;
+use shellomancy::tui_export::register_tui_session_view_test_singletons;
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, SingletonEntity};
 use warpui_core::App;

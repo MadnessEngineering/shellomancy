@@ -2,10 +2,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use warp::terminal::model::ansi::{self, Handler};
-use warp::terminal::model::session::SessionInfo;
-use warp::terminal::shell::ShellType;
-use warp::tui_export::{TermMode, TerminalModel};
+use shellomancy::terminal::model::ansi::{self, Handler};
+use shellomancy::terminal::model::session::SessionInfo;
+use shellomancy::terminal::shell::ShellType;
+use shellomancy::tui_export::{TermMode, TerminalModel};
 use warp_terminal::model::escape_sequences::{
     BRACKETED_PASTE_END, BRACKETED_PASTE_START, ModeProvider,
 };

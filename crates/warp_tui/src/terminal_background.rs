@@ -9,7 +9,7 @@
 
 use std::sync::OnceLock;
 
-use warp::settings::TuiTheme;
+use shellomancy::settings::TuiTheme;
 use warp_core::ui::theme::WarpTheme;
 use warpui_core::runtime::{ProbedTerminalColors, probe_terminal_colors};
 

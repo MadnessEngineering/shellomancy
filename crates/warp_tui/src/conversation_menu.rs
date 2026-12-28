@@ -5,8 +5,8 @@
 //! across live model updates. It owns menu lifecycle and presentation only; the terminal
 //! session revalidates an accepted entry before restoring it.
 
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{
     AgentConversationEntryId, AgentConversationListEntryState, AgentConversationsModel,
     AgentConversationsModelEvent, AgentManagementFilters, ConversationSelectionHandle, Harness,
     HarnessFilter, TeamContextResolver, agent_conversations_cloud_metadata_load_failed,
@@ -117,7 +117,7 @@ impl TuiConversationMenuModel {
         let mut list = TuiInlineMenuListState::default();
         list.set_loading(true);
         self.state = TuiConversationMenuState::Open { list };
-        warp::send_telemetry_from_ctx!(TuiConversationMenuTelemetryEvent::Opened, ctx);
+        shellomancy::send_telemetry_from_ctx!(TuiConversationMenuTelemetryEvent::Opened, ctx);
         self.cloud_warning_shown = false;
         let window_id = self.window_id;
         let model_id = ctx.model_id();

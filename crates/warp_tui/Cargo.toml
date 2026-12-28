@@ -70,7 +70,7 @@ unicode-segmentation.workspace = true
 unicode-width.workspace = true
 vec1.workspace = true
 vim.workspace = true
-warp = { workspace = true, features = [
+shellomancy = { workspace = true, features = [
   "image_as_context",
   "nld_classifier_v3",
   "nld_heuristic_v2",
@@ -122,7 +122,7 @@ warp_editor = { workspace = true, features = ["test-util"] }
 # Process-level worker-dispatch regression test.
 command.workspace = true
 pathfinder_color.workspace = true
-warp = { workspace = true, features = ["tui", "test-util"] }
+shellomancy = { workspace = true, features = ["tui", "test-util"] }
 [[bench]]
 name = "transcript_bench"
 harness = false
@@ -136,19 +136,19 @@ required-features = ["test-util"]
 [features]
 # Enables native microphone capture and transcription support. Keep this
 # opt-in so portable Linux builds do not require the host ALSA runtime.
-voice_input = ["warp/voice_input"]
+voice_input = ["shellomancy/voice_input"]
 # Exposes deterministic, production-shaped transcript fixtures to benchmarks.
-test-util = ["warp/test-util", "warp_core/test-util"]
+test-util = ["shellomancy/test-util", "warp_core/test-util"]
 # Declared so the `warp_channel_config::load_config!` macro's
 # `cfg(feature = "release_bundle")` branch is a known cfg in this crate. Today it
 # stays off and the local bin uses the runtime generator; wiring the embedded
 # config path (a `build.rs`) is phase 2 of the channel setup.
-release_bundle = ["warp/release_bundle"]
+release_bundle = ["shellomancy/release_bundle"]
 # Enable Rust Sentry reporting without the GUI-only Cocoa SDK.
-crash_reporting = ["warp/crash_reporting"]
+crash_reporting = ["shellomancy/crash_reporting"]
 # Self-contained TUI build (the binary is not inside a `.app` bundle). Enables
 # `warp/standalone`, which turns on `warp_core/standalone` so
 # `warp_core::paths::bundled_resources_dir()` resolves the sibling `resources/`
 # dir next to the executable (and `warp_assets/standalone` to drop GUI-only async
 # assets). Mirrors the `app` crate's `standalone` feature.
-standalone = ["warp/standalone"]
+standalone = ["shellomancy/standalone"]

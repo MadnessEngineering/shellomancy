@@ -1,7 +1,7 @@
 use std::fmt;
 
-use warp::editor::CodeEditorModel;
-use warp::tui_export::{
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::tui_export::{
     TuiMcpInstallRequest, TuiMcpServerId, TuiMcpTemplateVariable, TuiMcpVariableValue,
 };
 use warp_editor::model::CoreEditorModel;

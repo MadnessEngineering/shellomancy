@@ -2,7 +2,7 @@
 //!
 //! Ongoing run lifecycle remains authoritative in `BlocklistAIHistoryModel`;
 //! this model covers the pre-run states that exist before history has a run ID.
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIConversationId, AmbientAgentTaskId, CloudAgentStartupBlocker, CloudAgentStartupFailure,
 };
 use warpui_core::{Entity, ModelContext};

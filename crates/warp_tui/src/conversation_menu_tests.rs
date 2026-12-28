@@ -1,4 +1,4 @@
-use warp::tui_export::AIConversationId;
+use shellomancy::tui_export::AIConversationId;
 
 use super::*;
 

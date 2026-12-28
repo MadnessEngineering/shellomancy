@@ -121,7 +121,7 @@ Warp has two front-ends that share the `warp_core`/`warpui` Entity/model core (A
 
 **Workspace Structure**:
 - This is a Cargo workspace with 60+ member crates
-- Main binary is in `app/`, UI framework in `crates/warpui/`
+- Main binary is in `app/` (Cargo package and lib `shellomancy`: `cargo nextest run -p shellomancy`, `use shellomancy::…`; its bins keep upstream names such as `warp-oss`), UI framework in `crates/warpui/`
 - Platform-specific code is conditionally compiled
 - Integration tests are in `crates/integration/`
 

@@ -74,7 +74,9 @@ fn mcp_logout_binding_uses_ctrl_r_only() {
 fn tui_binding_registration_passes_the_app_cross_platform_validator() {
     App::test((), |mut app| async move {
         app.update(|ctx| {
-            ctx.set_default_binding_validator(warp::util::bindings::is_binding_cross_platform);
+            ctx.set_default_binding_validator(
+                shellomancy::util::bindings::is_binding_cross_platform,
+            );
             super::init(ctx);
         });
     });

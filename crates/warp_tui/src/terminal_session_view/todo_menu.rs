@@ -1,6 +1,6 @@
 //! Stateless active-TODO projection for the shared read-only menu component.
 
-use warp::tui_export::{AIConversation, TodoStatus};
+use shellomancy::tui_export::{AIConversation, TodoStatus};
 use warpui_core::elements::tui::Modifier;
 
 use crate::agent_block_sections::todo_status_glyph;

@@ -6,37 +6,37 @@ use std::time::Duration;
 use pathfinder_geometry::rect::RectF;
 use pathfinder_geometry::vector::{Vector2F, vec2f};
 use settings::Setting as _;
-use warp::cmd_or_ctrl_shift;
-use warp::features::FeatureFlag;
-use warp::integration_testing::clipboard::assert_clipboard_contains_string;
-use warp::integration_testing::command_palette::assert_command_palette_is_closed;
-use warp::integration_testing::pane_group::assert_focused_pane_index;
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::terminal::util::{
+use shellomancy::cmd_or_ctrl_shift;
+use shellomancy::features::FeatureFlag;
+use shellomancy::integration_testing::clipboard::assert_clipboard_contains_string;
+use shellomancy::integration_testing::command_palette::assert_command_palette_is_closed;
+use shellomancy::integration_testing::pane_group::assert_focused_pane_index;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::terminal::util::{
     ExpectedExitStatus, current_shell_starter_and_version,
 };
-use warp::integration_testing::terminal::{
+use shellomancy::integration_testing::terminal::{
     assert_active_session_local_path, assert_command_executed_for_single_terminal_in_tab,
     assert_focused_editor_in_tab, assert_input_editor_contents,
     assert_long_running_block_executing_for_single_terminal_in_tab, execute_command,
     execute_command_for_single_terminal_in_tab, wait_until_bootstrapped_pane,
     wait_until_bootstrapped_single_pane_for_tab,
 };
-use warp::integration_testing::view_getters::{
+use shellomancy::integration_testing::view_getters::{
     command_palette_view, terminal_view, workspace_view,
 };
-use warp::integration_testing::window::{
+use shellomancy::integration_testing::window::{
     add_and_save_window, assert_num_windows_open, save_active_window_id,
 };
-use warp::integration_testing::workspace::{
+use shellomancy::integration_testing::workspace::{
     assert_focused_tab_index, assert_tab_count, press_native_modal_button,
 };
-use warp::search::command_palette::mixer::CommandPaletteItemAction;
-use warp::settings::PaneSettings;
-use warp::terminal::shell::ShellType;
-use warp::themes::theme::AnsiColorIdentifier;
-use warp::workspace::tab_settings::{TabSettings, VerticalTabsDisplayGranularity};
-use warp::workspace::{NEW_TAB_BUTTON_POSITION_ID, WorkspaceAction};
+use shellomancy::search::command_palette::mixer::CommandPaletteItemAction;
+use shellomancy::settings::PaneSettings;
+use shellomancy::terminal::shell::ShellType;
+use shellomancy::themes::theme::AnsiColorIdentifier;
+use shellomancy::workspace::tab_settings::{TabSettings, VerticalTabsDisplayGranularity};
+use shellomancy::workspace::{NEW_TAB_BUTTON_POSITION_ID, WorkspaceAction};
 use warpui_core::event::{Event, ModifiersState};
 use warpui_core::integration::{AssertionCallback, AssertionOutcome, StepDataMap, TestStep};
 use warpui_core::keymap::DescriptionContext;
@@ -552,9 +552,9 @@ fn drag_tabs_feature_enabled() -> bool {
 pub fn test_cycle_active_tab_color_with_keybinding() -> Builder {
     new_builder()
         .with_setup(|_utils| {
-            warp::integration_testing::create_file_with_contents(
+            shellomancy::integration_testing::create_file_with_contents(
                 format!(r#""{CYCLE_TAB_COLOR_BINDING}": ctrl-alt-shift-U"#).as_bytes(),
-                &warp::integration_testing::keybindings::keybinding_file_path(),
+                &shellomancy::integration_testing::keybindings::keybinding_file_path(),
             );
         })
         .with_step(wait_until_bootstrapped_single_pane_for_tab(0))

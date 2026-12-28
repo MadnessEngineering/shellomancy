@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use base64::engine::general_purpose;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     ImageContext, MAX_IMAGE_SIZE_BYTES, MIME_SNIFF_BYTES, ProcessImageResult, infer_mime_type,
     is_supported_image_mime_type, process_image_for_agent,
 };

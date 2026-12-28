@@ -1,4 +1,4 @@
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIConversationId, AmbientAgentTaskId, BlocklistAIHistoryModel, CloudAgentStartupBlocker,
     CloudAgentStartupFailure, CloudAgentStartupIssue, ConversationStatus, Harness,
     OrchestrationEventStreamerEvent, RenderableAIError, RequestTeamScope, StartAgentExecutionMode,
@@ -308,7 +308,7 @@ fn dispatch_and_recv(
     execution_mode: StartAgentExecutionMode,
 ) -> (AIConversationId, StartAgentOutcome) {
     let parent_conversation_id = app.read(|ctx| {
-        warp::tui_export::BlocklistAIHistoryModel::as_ref(ctx)
+        shellomancy::tui_export::BlocklistAIHistoryModel::as_ref(ctx)
             .active_conversation(session_id.surface_id())
             .expect("fixture registered an active conversation")
             .id()

@@ -14,7 +14,8 @@ Code changes carry a `Shellomancy:` comment, so `rg "Shellomancy:"` lists them.
 | Control-API discovery in `~/.mad/local-control` (Warp uses `~/.warp/local-control` for every channel) | `6bea79bd` | tests |
 | SSH remote server installs to `~/.mad/shellomancy/remote-server` on remote hosts (upstream reused Warp Dev's `~/.warp-dev`) | `bc3f61d5` | remote_server tests |
 | TUI app id `cc.madnessinteractive.shellomancy-tui` | `65831e03` | `cargo check` |
-| The binary is still named `warp-oss`, to keep the diff against upstream small | — | — |
+| The app crate is `shellomancy`, as both the Cargo package and its library (`cargo test -p shellomancy`, `use shellomancy::…`); upstream calls it `warp`. Logs from the app now carry `shellomancy::…` targets, so a `RUST_LOG` filter written as `warp=…` needs the new name | — | `cargo check` of the app (with tests), `warp_tui` (lib; its tests hit a pre-existing warpui break) and `integration`; app unit tests |
+| The binaries keep upstream's names (`warp-oss`, `warp`, `stable`, …): the `.app` bundle, `make dev` / `make instances` process matching and `script/run` all go by them | — | — |
 
 ## Branding
 

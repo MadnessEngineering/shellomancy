@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use warp::tui_export::{Session, tui_completion_session_context};
+use shellomancy::tui_export::{Session, tui_completion_session_context};
 use warp_completer::completer::{
     CompleterOptions, EngineFileType, ExplicitTabCompletion, SuggestionResults, suggestions,
 };

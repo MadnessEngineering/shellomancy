@@ -5,8 +5,8 @@
 //! lightweight text for pathological inputs.
 
 use rangemap::RangeSet;
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
 use string_offset::CharOffset;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
 use warp_editor::content::buffer::InitialBufferState;
 use warp_editor::content::version::BufferVersion;
 use warp_editor::model::CoreEditorModel;

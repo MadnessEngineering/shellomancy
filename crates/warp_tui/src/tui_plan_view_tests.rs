@@ -8,7 +8,7 @@ use ai::agent::action_result::{
     AIAgentActionResultType, CreateDocumentsResult, DocumentContext, EditDocumentsResult,
 };
 use ai::document::{AIDocumentId, AIDocumentVersion};
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionResult, AIAgentActionType, AIConversationId,
     Appearance, TaskId,
 };
@@ -335,7 +335,7 @@ fn test_plan_view(
     output_streaming: bool,
 ) -> (
     ViewHandle<TuiPlanView>,
-    warpui_core::ModelHandle<warp::tui_export::BlocklistAIActionModel>,
+    warpui_core::ModelHandle<shellomancy::tui_export::BlocklistAIActionModel>,
 ) {
     app.update(crate::terminal_session_view::init);
     app.add_singleton_model(|_| Appearance::mock());

@@ -15,13 +15,13 @@ app's bundle breaks it), so run this from another terminal, then reopen.
 ## Check fast
 
 ```sh
-cargo check -p warp
+cargo check -p shellomancy
 ```
 
 The app's own binary with its real features, skipping Metal shader compiles:
 
 ```sh
-WARP_LOCAL_SKIP_METAL=1 cargo check -p warp --features gui,warp_control_cli --bin warp-oss
+WARP_LOCAL_SKIP_METAL=1 cargo check -p shellomancy --features gui,warp_control_cli --bin warp-oss
 ```
 
 ## Test
@@ -32,7 +32,7 @@ Run tests bare and read cargo's exit code. Piping through `tail`, `head` or
 The Madness parts (Grimoire, tools panel tabs, search scopes, Mana Bar):
 
 ```sh
-cargo test -p warp --lib -- grimoire test_tools_panel left_panel app_state global_search mana_bar
+cargo test -p shellomancy --lib -- grimoire test_tools_panel left_panel app_state global_search mana_bar
 ```
 
 ```sh

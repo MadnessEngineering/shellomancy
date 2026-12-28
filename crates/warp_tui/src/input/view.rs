@@ -23,16 +23,16 @@
 use std::ops::Range;
 use std::rc::Rc;
 
-use string_offset::{ByteOffset, CharOffset};
-use vim::vim::{MotionType, VimMode, VimModel, VimSubscriber as _};
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::settings::AppEditorSettings;
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::settings::AppEditorSettings;
 #[cfg(feature = "voice_input")]
-use warp::tui_export::UserWorkspaces;
-use warp::tui_export::{
+use shellomancy::tui_export::UserWorkspaces;
+use shellomancy::tui_export::{
     AcceptSlashCommandOrSavedPrompt, BlocklistAIInputModel, InputType,
     InputTypeAutoDetectionSource, LLMId, TuiMcpAction, TuiUpArrowHistoryItemKind,
 };
+use string_offset::{ByteOffset, CharOffset};
+use vim::vim::{MotionType, VimMode, VimModel, VimSubscriber as _};
 use warp_editor::model::CoreEditorModel;
 use warpui::SingletonEntity as _;
 use warpui_core::elements::MouseStateHandle;
@@ -164,10 +164,10 @@ pub enum TuiInputViewEvent {
     /// The user selected a slash command menu item.
     AcceptedSlashCommand(AcceptSlashCommandOrSavedPrompt),
     /// The user selected a conversation menu item.
-    AcceptedConversation(warp::tui_export::AgentConversationEntryId),
+    AcceptedConversation(shellomancy::tui_export::AgentConversationEntryId),
     /// The user selected a model menu item.
     AcceptedModel(LLMId),
-    AcceptedTeam(warp::tui_export::ServerId),
+    AcceptedTeam(shellomancy::tui_export::ServerId),
     /// The user selected an action from the MCP menu.
     AcceptedMcp(TuiMcpAction),
     /// The user advanced the explicit MCP installation flow.

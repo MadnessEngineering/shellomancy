@@ -9,7 +9,7 @@ use ai::agent::action::{
 use ai::document::AIDocumentId;
 use markdown_parser::parse_markdown;
 use parking_lot::FairMutex;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionId, AIAgentActionResult, AIAgentActionResultType,
     AIAgentActionType, AIAgentExchangeId, AIAgentInput, AIAgentOutput, AIAgentOutputMessage,
     AIAgentOutputMessageType, AIAgentText, AIAgentTextSection, AIAgentTodo, AIAgentTodoList,

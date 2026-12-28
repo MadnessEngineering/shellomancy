@@ -1,10 +1,10 @@
 //! Searchable TUI model picker state.
 
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::settings::AISettings;
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::settings::AISettings;
 #[cfg(test)]
-use warp::tui_export::UserWorkspaces;
-use warp::tui_export::{
+use shellomancy::tui_export::UserWorkspaces;
+use shellomancy::tui_export::{
     AISettingsChangedEvent, LLMId, LLMPreferences, LLMPreferencesEvent, ModelPickerChoice,
     TeamContextResolver, TeamScope, query_model_picker_choices, should_show_bedrock_icon_for_model,
     should_show_gemini_enterprise_agent_platform_icon_for_model, should_show_key_icon_for_model,

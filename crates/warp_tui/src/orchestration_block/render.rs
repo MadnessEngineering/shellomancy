@@ -1,6 +1,6 @@
 //! Element construction for the orchestration card.
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AuthSecretSelection, Harness, HarnessAvailabilityModel,
     ORCHESTRATION_WARP_WORKER_HOST, OptionSnapshot, RunAgentsExecutionMode,
     empty_env_recommendation_message, environment_snapshot, model_snapshot,

@@ -81,7 +81,7 @@ LOCAL_BUNDLE_TARBALL="$OUTPUT_DIR/remote-server-integration-bundle.tar.gz"
 echo "==> Building Integration-channel Oz CLI for $TARGET (profile=$CARGO_PROFILE)"
 
 cargo build \
-    -p warp \
+    -p shellomancy \
     --bin "$WARP_BIN" \
     --target "$TARGET" \
     --profile "$CARGO_PROFILE" \

@@ -12,8 +12,8 @@ use std::sync::Arc;
 use chrono::Local;
 use futures::channel::oneshot;
 use parking_lot::FairMutex;
-use warp::settings::{AISettings, PrivacySettings, PrivacySettingsChangedEvent};
-use warp::tui_export::{
+use shellomancy::settings::{AISettings, PrivacySettings, PrivacySettingsChangedEvent};
+use shellomancy::tui_export::{
     AIConversationId, AISettingsChangedEvent, AttachmentInput, BlocklistAIContextModel,
     BlocklistAIController, BlocklistAIHistoryModel, CloudAgentTelemetryEvent,
     CloudEnvironmentCatalog, HandoffCommitOutcome, HandoffEntryPoint, HandoffLaunchAttachments,
@@ -628,7 +628,7 @@ impl TuiHandoffModel {
                     ctx.notify();
                 }
                 HandoffCommitOutcome::Failed(failure) => {
-                    warp::send_telemetry_from_ctx!(
+                    shellomancy::send_telemetry_from_ctx!(
                         CloudAgentTelemetryEvent::DispatchFailed {
                             error: handoff_dispatch_error(&failure.issue),
                         },
@@ -637,7 +637,7 @@ impl TuiHandoffModel {
                     if let Some(derived_workspace_had_content) =
                         failure.derived_workspace_had_content
                     {
-                        warp::send_telemetry_from_ctx!(
+                        shellomancy::send_telemetry_from_ctx!(
                             CloudAgentTelemetryEvent::HandoffSnapshotPrepared {
                                 derived_workspace_had_content,
                             },
@@ -659,7 +659,7 @@ impl TuiHandoffModel {
                     ctx.notify();
                 }
                 HandoffCommitOutcome::Created(created) => {
-                    warp::send_telemetry_from_ctx!(
+                    shellomancy::send_telemetry_from_ctx!(
                         CloudAgentTelemetryEvent::HandoffSnapshotPrepared {
                             derived_workspace_had_content: created
                                 .derived_workspace_had_content,

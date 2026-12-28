@@ -1,4 +1,4 @@
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warpui::{App, EntityIdMap};
 use warpui_core::elements::tui::{
     TuiBuffer, TuiBufferExt, TuiConstraint, TuiElement, TuiLayoutContext, TuiPaintContext,

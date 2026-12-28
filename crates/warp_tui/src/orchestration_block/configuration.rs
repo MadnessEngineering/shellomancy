@@ -1,6 +1,6 @@
 //! Configuration pages and shared-model adapters for the orchestration card.
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentActionId, BlocklistAIActionModel, OptionSnapshot,
     OrchestrationConfigState, OrchestrationEditState, ResolvedTeamScope, RunAgentsExecutionMode,
     RunAgentsRequest, TeamContext, accept_disabled_reason_with_auth, api_key_snapshot,

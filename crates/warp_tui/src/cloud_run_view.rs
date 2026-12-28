@@ -1,5 +1,5 @@
 use instant::Instant;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     BlocklistAIHistoryModel, CloudAgentStartupAuthFlow, CloudAgentStartupPresentation,
     ConversationStatus, loaded_subtree_rollup,
 };
@@ -303,7 +303,7 @@ impl TuiCloudRunView {
     fn bar_focused_kill_target(
         &self,
         ctx: &AppContext,
-    ) -> Option<(warp::tui_export::AIConversationId, usize)> {
+    ) -> Option<(shellomancy::tui_export::AIConversationId, usize)> {
         let snapshot = self.compute_orchestration_tab_snapshot(ctx)?;
         if snapshot.selected_conversation_id != snapshot.anchor_conversation_id {
             let nested_descendants = snapshot
@@ -335,7 +335,7 @@ impl TuiCloudRunView {
     /// them from history, and removes their sessions.
     fn kill_child_agent(
         &mut self,
-        conversation_id: warp::tui_export::AIConversationId,
+        conversation_id: shellomancy::tui_export::AIConversationId,
         ctx: &mut ViewContext<Self>,
     ) {
         self.exit_confirmation.disarm();

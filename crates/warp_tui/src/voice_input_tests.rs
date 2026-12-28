@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use warp::settings::AISettingsChangedEvent;
-use warp::tui_export::{
+use shellomancy::settings::AISettingsChangedEvent;
+use shellomancy::tui_export::{
     BlocklistAIInputModel, ConversationSelectionEvent, InputConfig, InputModePolicy, InputType,
     PolicyConfigUpdate, UserWorkspaces, VoiceInput,
 };

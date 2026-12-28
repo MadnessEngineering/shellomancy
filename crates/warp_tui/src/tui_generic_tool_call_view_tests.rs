@@ -2,7 +2,7 @@ use std::cell::RefCell;
 
 use futures::channel::oneshot;
 use serde_json::json;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionResultType, AIAgentActionType, AIConversationId,
     BlocklistAIActionEvent, SuggestNewConversationResult, TaskId, queue_tui_permission_action,
 };

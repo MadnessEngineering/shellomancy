@@ -3,8 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
-use warp::tui_export::{ServerId, TeamUpdateManager, UserWorkspaces};
-use warp::{TuiLoginModel, TuiLoginPhase};
+use shellomancy::tui_export::{ServerId, TeamUpdateManager, UserWorkspaces};
+use shellomancy::{TuiLoginModel, TuiLoginPhase};
 use warp_core::user_preferences::GetUserPreferences as _;
 use warpui::SingletonEntity as _;
 use warpui_core::elements::MouseStateHandle;

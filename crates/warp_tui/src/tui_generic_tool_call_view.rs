@@ -1,6 +1,6 @@
 //! Permission-capable view for tool calls without bespoke TUI bodies.
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionType, AIConversationId, BlocklistAIActionEvent,
     BlocklistAIActionModel, CancellationReason, NewConversationDecision, mcp_server_name_for_id,
 };

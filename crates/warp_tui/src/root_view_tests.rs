@@ -2,11 +2,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use anyhow::Result;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     ServerId, UserWorkspaces, register_tui_session_view_test_singletons,
     set_tui_workspace_teams_for_test,
 };
-use warp::{TuiLoginModel, TuiLoginPhase};
+use shellomancy::{TuiLoginModel, TuiLoginPhase};
 use warp_core::user_preferences::GetUserPreferences as _;
 use warpui::platform::WindowStyle;
 use warpui::{AddWindowOptions, SingletonEntity, UpdateModel};

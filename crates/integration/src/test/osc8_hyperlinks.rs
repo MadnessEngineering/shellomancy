@@ -16,18 +16,18 @@
 use std::sync::OnceLock;
 
 use parking_lot::Mutex;
-use warp::cmd_or_ctrl_shift;
-use warp::features::FeatureFlag;
-use warp::integration_testing::step::new_step_with_default_assertions;
-use warp::integration_testing::terminal::util::{ExactLine, ExpectedExitStatus};
-use warp::integration_testing::terminal::{
+use shellomancy::cmd_or_ctrl_shift;
+use shellomancy::features::FeatureFlag;
+use shellomancy::integration_testing::step::new_step_with_default_assertions;
+use shellomancy::integration_testing::terminal::util::{ExactLine, ExpectedExitStatus};
+use shellomancy::integration_testing::terminal::{
     execute_command_for_single_terminal_in_tab, wait_until_bootstrapped_single_pane_for_tab,
 };
-use warp::integration_testing::view_getters::single_terminal_view;
-use warp::terminal::block_list_element::GridType;
-use warp::terminal::model::index::Point;
-use warp::terminal::model::terminal_model::{WithinBlock, WithinModel};
-use warp::terminal::view::{GridHighlightedLink, TerminalAction};
+use shellomancy::integration_testing::view_getters::single_terminal_view;
+use shellomancy::terminal::block_list_element::GridType;
+use shellomancy::terminal::model::index::Point;
+use shellomancy::terminal::model::terminal_model::{WithinBlock, WithinModel};
+use shellomancy::terminal::view::{GridHighlightedLink, TerminalAction};
 use warpui_core::async_assert;
 
 use super::new_builder;

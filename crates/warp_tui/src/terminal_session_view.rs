@@ -9,16 +9,16 @@ use std::time::Duration;
 use async_channel::Sender;
 use instant::Instant;
 use parking_lot::FairMutex;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
 #[cfg(feature = "voice_input")]
-use warp::settings::TuiVoiceSettings;
-use warp::settings::{
+use shellomancy::settings::TuiVoiceSettings;
+use shellomancy::settings::{
     AISettings, AISettingsChangedEvent, AppEditorSettings, SettingsFileError, TuiStatuslineConfig,
     TuiTheme, TuiThemeSettings,
 };
 #[cfg(feature = "voice_input")]
-use warp::tui_export::slash_commands;
-use warp::tui_export::{
+use shellomancy::tui_export::slash_commands;
+use shellomancy::tui_export::{
     AIAgentActionId, AIAgentContext, AIAgentExchangeId, AIAgentPtyWriteMode, AIConversation,
     AIConversationAutoexecuteMode, AIConversationId, AcceptSlashCommandOrSavedPrompt,
     ActiveSession, ActiveSessionEvent, AfterBlockCompletedEvent, AgentConversationEntryId,
@@ -990,7 +990,7 @@ impl TuiTerminalSessionView {
     fn emit_input_buffer_submitted_telemetry(&self, ctx: &mut ViewContext<Self>) {
         let input_model = self.ai_input_model.as_ref(ctx);
         let block_id = self.terminal_model.lock().active_block_id().clone();
-        warp::send_telemetry_from_ctx!(
+        shellomancy::send_telemetry_from_ctx!(
             TelemetryEvent::InputBufferSubmitted {
                 input_type: input_model.input_type(),
                 is_locked: input_model.is_input_type_locked(),
@@ -1034,7 +1034,7 @@ impl TuiTerminalSessionView {
             let model = self.terminal_model.lock();
             compute(model.block_list())
         });
-        warp::send_telemetry_from_ctx!(
+        shellomancy::send_telemetry_from_ctx!(
             TelemetryEvent::BlockCompleted {
                 block_finished_to_precmd_delay_ms: delay.as_millis() as u64,
                 honor_ps1_enabled,
@@ -1052,7 +1052,7 @@ impl TuiTerminalSessionView {
                 (Some(start), Some(completed)) => (completed - start).to_std().unwrap_or_default(),
                 (None, _) | (_, None) => Duration::default(),
             };
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 TelemetryEvent::BlockCompletedOnDogfoodOnly {
                     block_finished_to_precmd_delay_ms: delay.as_millis() as u64,
                     honor_ps1_enabled,
@@ -2154,7 +2154,7 @@ impl TuiTerminalSessionView {
             | ModelEvent::Handler(_)
             | ModelEvent::FinishUpdate(_) => ctx.notify(),
             ModelEvent::BackgroundBlockStarted => {
-                warp::send_telemetry_from_ctx!(TelemetryEvent::BackgroundBlockStarted, ctx);
+                shellomancy::send_telemetry_from_ctx!(TelemetryEvent::BackgroundBlockStarted, ctx);
                 ctx.notify();
             }
             _ => {}
@@ -2411,7 +2411,7 @@ impl TuiTerminalSessionView {
     /// background session.
     pub(crate) fn start_orchestrated_child(
         &mut self,
-        task_id: warp::tui_export::AmbientAgentTaskId,
+        task_id: shellomancy::tui_export::AmbientAgentTaskId,
         prompt: String,
         conversation_id: AIConversationId,
         ctx: &mut ViewContext<Self>,
@@ -2584,7 +2584,7 @@ impl TuiTerminalSessionView {
             } else {
                 PillBarPillKind::Child
             };
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 BlocklistOrchestrationTelemetryEvent::PillBarInteraction(PillBarInteractionEvent {
                     action: PillBarActionKind::Switch,
                     pill_kind,
@@ -2688,7 +2688,7 @@ impl TuiTerminalSessionView {
     /// and returns focus to the root orchestration agent.
     fn kill_child_agent(&mut self, conversation_id: AIConversationId, ctx: &mut ViewContext<Self>) {
         if let Some(snapshot) = self.compute_orchestration_tab_snapshot(ctx) {
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 BlocklistOrchestrationTelemetryEvent::PillBarInteraction(PillBarInteractionEvent {
                     action: PillBarActionKind::Kill,
                     pill_kind: PillBarPillKind::Child,
@@ -2992,7 +2992,7 @@ impl TuiTerminalSessionView {
             future: None,
         };
         if origin.records_telemetry() {
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 TuiConversationRestoreTelemetryEvent {
                     state: TuiConversationRestoreTelemetryState::Started,
                     target: telemetry_target,
@@ -3212,7 +3212,7 @@ impl TuiTerminalSessionView {
         self.refresh_exit_summary(ctx);
         self.reconcile_focus(ctx);
         if origin.records_telemetry() {
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 TuiConversationRestoreTelemetryEvent {
                     state: TuiConversationRestoreTelemetryState::Succeeded,
                     target: telemetry_target,
@@ -3257,7 +3257,7 @@ impl TuiTerminalSessionView {
         }
         self.next_restore_request_id = self.next_restore_request_id.wrapping_add(1);
         if origin.records_telemetry() {
-            warp::send_telemetry_from_ctx!(
+            shellomancy::send_telemetry_from_ctx!(
                 TuiConversationRestoreTelemetryEvent {
                     state: TuiConversationRestoreTelemetryState::Cancelled,
                     target,
@@ -3293,7 +3293,7 @@ impl TuiTerminalSessionView {
             }
             TuiConversationRestoreOrigin::ConversationList | TuiConversationRestoreOrigin::Fork => {
                 if origin.records_telemetry() {
-                    warp::send_telemetry_from_ctx!(
+                    shellomancy::send_telemetry_from_ctx!(
                         TuiConversationRestoreTelemetryEvent {
                             state: TuiConversationRestoreTelemetryState::Failed,
                             target,
@@ -4359,7 +4359,7 @@ impl TuiTerminalSessionView {
             }
         };
 
-        warp::send_telemetry_from_ctx!(TuiConversationMenuTelemetryEvent::ItemSelected, ctx);
+        shellomancy::send_telemetry_from_ctx!(TuiConversationMenuTelemetryEvent::ItemSelected, ctx);
         self.conversation_menu
             .update(ctx, |menu, ctx| menu.dismiss(ctx));
         self.restore_conversation(target, TuiConversationRestoreOrigin::ConversationList, ctx);

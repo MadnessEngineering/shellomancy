@@ -4,8 +4,8 @@
 //! input-mode, inline-menu, or form policy. Embedding views provide that chrome
 //! and behavior while reusing model-backed editing and focus handling.
 
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
 use string_offset::CharOffset;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
 use warp_editor::content::buffer::InitialBufferState;
 use warp_editor::model::CoreEditorModel;
 use warpui_core::elements::MouseStateHandle;

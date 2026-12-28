@@ -8,20 +8,20 @@ use std::future::Future;
 use std::ops::Range;
 use std::rc::Rc;
 
-use string_offset::CharOffset;
-use vim::vim::VimMode;
-use warp::appearance::Appearance;
-use warp::editor::CodeEditorModel;
-use warp::settings::AISettingsChangedEvent;
+use shellomancy::appearance::Appearance;
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::settings::AISettingsChangedEvent;
 #[cfg(feature = "voice_input")]
-use warp::tui_export::VoiceInput;
-use warp::tui_export::{
+use shellomancy::tui_export::VoiceInput;
+use shellomancy::tui_export::{
     AcceptSlashCommandOrSavedPrompt, BlocklistAIHistoryModel, BlocklistAIInputModel,
     ConversationSelectionEvent, InputConfig, InputModePolicy, InputType, LLMId, PolicyConfigUpdate,
     SlashCommandId, SlashCommandMixer, TuiMcpAction, TuiMcpServerId, TuiUpArrowHistoryItemKind,
     add_tui_history_test_models, blocklist_ai_history_model_with_queries,
     register_tui_input_mode_test_settings, register_tui_session_view_test_singletons,
 };
+use string_offset::CharOffset;
+use vim::vim::VimMode;
 use warp_core::features::FeatureFlag;
 use warp_editor::model::CoreEditorModel;
 use warpui::EntityIdMap;
@@ -4374,7 +4374,7 @@ fn submit_accepts_highlighted_command_history_entry() {
 // original implementation and were fixed in this rework.
 
 fn enable_vim_mode(app: &mut warpui::App) {
-    use warp::settings::AppEditorSettings;
+    use shellomancy::settings::AppEditorSettings;
     use warp_core::settings::Setting as _;
     use warpui::SingletonEntity as _;
     register_tui_session_view_test_singletons(app);

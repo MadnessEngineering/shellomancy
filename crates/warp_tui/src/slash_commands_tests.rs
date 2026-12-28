@@ -1,8 +1,8 @@
 use ai::skills::SkillReference;
-use warp::appearance::Appearance;
-use warp::editor::CodeEditorModel;
-use warp::settings::{AISettings, TuiTheme, TuiThemeSettings};
-use warp::tui_export::{
+use shellomancy::appearance::Appearance;
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::settings::{AISettings, TuiTheme, TuiThemeSettings};
+use shellomancy::tui_export::{
     AcceptSlashCommandOrSavedPrompt, DetectedCommand, DetectedSkillCommand,
     ParsedSlashCommandInput, SlashCommandId, SlashCommandMixer,
     register_tui_session_view_test_singletons, slash_commands,

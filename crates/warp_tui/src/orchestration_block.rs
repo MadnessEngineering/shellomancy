@@ -13,7 +13,7 @@
 
 use std::rc::Rc;
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIActionStatus, AIAgentAction, AIAgentActionId, AIAgentActionType, AIConversationId,
     AuthSecretSelection, BlocklistAIActionEvent, BlocklistAIActionModel,
     BlocklistOrchestrationTelemetryEvent, Harness, HarnessAvailabilityEvent,
@@ -289,9 +289,9 @@ impl TuiOrchestrationBlock {
         // Connected worker changes alter the remote host choices shown on
         // the active page.
         ctx.subscribe_to_model(
-            &warp::tui_export::ConnectedSelfHostedWorkersModel::handle(ctx),
+            &shellomancy::tui_export::ConnectedSelfHostedWorkersModel::handle(ctx),
             |me, _, event, ctx| {
-                let warp::tui_export::ConnectedSelfHostedWorkersEvent::Changed = event;
+                let shellomancy::tui_export::ConnectedSelfHostedWorkersEvent::Changed = event;
                 me.refresh_active_page(ctx);
                 ctx.notify();
             },
@@ -476,7 +476,7 @@ impl TuiOrchestrationBlock {
             return;
         }
         self.entered_event_emitted = true;
-        warp::send_telemetry_from_ctx!(
+        shellomancy::send_telemetry_from_ctx!(
             BlocklistOrchestrationTelemetryEvent::OrchestrationEntered(OrchestrationEnteredEvent {
                 conversation_id: self.conversation_id,
                 plan_id: (!self.request_fields.plan_id.is_empty())
@@ -501,7 +501,7 @@ impl TuiOrchestrationBlock {
             &self.request_fields,
             self.active_config.as_ref(),
         );
-        warp::send_telemetry_from_ctx!(
+        shellomancy::send_telemetry_from_ctx!(
             BlocklistOrchestrationTelemetryEvent::RunAgentsCardDecision(event),
             ctx
         );

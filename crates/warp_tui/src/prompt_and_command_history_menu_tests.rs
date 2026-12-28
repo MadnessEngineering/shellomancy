@@ -1,10 +1,10 @@
 use std::future::Future;
 use std::rc::Rc;
 
-use warp::appearance::Appearance;
-use warp::editor::CodeEditorModel;
-use warp::settings::AISettingsChangedEvent;
-use warp::tui_export::{
+use shellomancy::appearance::Appearance;
+use shellomancy::editor::CodeEditorModel;
+use shellomancy::settings::AISettingsChangedEvent;
+use shellomancy::tui_export::{
     BlocklistAIInputModel, ConversationSelectionEvent, History, HistoryEvent, InputConfig,
     InputModePolicy, InputType, PolicyConfigUpdate, TuiUpArrowHistoryItemKind,
     add_tui_history_test_models, append_tui_history_test_command,
@@ -73,7 +73,7 @@ struct MenuSetup {
     input: ModelHandle<CodeEditorModel>,
     input_mode: ModelHandle<BlocklistAIInputModel>,
     menu: ModelHandle<TuiPromptAndCommandHistoryMenuModel>,
-    session_id: warp::tui_export::SessionId,
+    session_id: shellomancy::tui_export::SessionId,
 }
 
 fn setup(

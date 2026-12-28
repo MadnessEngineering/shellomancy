@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use ai::diff_validation::{DiffDelta, DiffType};
 use futures::channel::oneshot;
-use warp::appearance::Appearance;
-use warp::editor::{CodeEditorModel, CodeEditorModelEvent};
-use warp::tui_export::{
+use shellomancy::appearance::Appearance;
+use shellomancy::editor::{CodeEditorModel, CodeEditorModelEvent};
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionType, AIConversationId, DiffSessionType, FileDiff,
     RegisteredDiffStorage, TaskId, queue_tui_permission_action,
 };

@@ -47,7 +47,7 @@ It writes the keys into `standard`, `shellomancer` and `debug`, copies
 standard's wording to the other voices (so they read as owed a pass), checks
 parity, and swaps each literal for `madness_themes::t("…")`. A `const`, a
 `format!` template, or a string that is also an identifier needs a hand edit
-afterwards; `cargo check -p warp` finds them. Strings with values use
+afterwards; `cargo check -p shellomancy` finds them. Strings with values use
 `{{name}}` placeholders and `madness_themes::tf(key, &[("name", value)])`.
 Then commit and push `madness-themes`, and commit here with the bump.
 

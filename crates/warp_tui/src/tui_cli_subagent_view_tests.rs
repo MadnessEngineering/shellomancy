@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentAction, AIAgentActionId, AIAgentActionType, AIAgentPtyWriteMode, AIConversationId,
     BlockId, BlocklistAIActionEvent, CancellationReason, LongRunningCommandControlState, TaskId,
     UserTakeOverReason, register_tui_session_view_test_singletons,

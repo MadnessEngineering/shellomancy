@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use async_channel::Sender;
 use parking_lot::FairMutex;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     KeystrokeWithDetails, TermMode, TerminalModel, ToEscapeSequence as _, should_intercept_mouse,
     should_intercept_scroll,
 };

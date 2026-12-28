@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use parking_lot::FairMutex;
-use warp::tui_export::{
+use shellomancy::tui_export::{
     AIAgentActionId, AIConversationId, AgentInteractionMetadata, BlockId,
     LongRunningCommandControlState, TaskId, TerminalModel, TranscriptScope, UserTakeOverReason,
 };

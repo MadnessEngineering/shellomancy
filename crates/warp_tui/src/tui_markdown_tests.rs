@@ -6,7 +6,7 @@ use markdown_parser::{
     FormattedText, FormattedTextFragment, FormattedTextHeader, FormattedTextLine,
     OrderedFormattedIndentTextInline, parse_markdown, parse_markdown_with_gfm_tables,
 };
-use warp::tui_export::Appearance;
+use shellomancy::tui_export::Appearance;
 use warpui::AddWindowOptions;
 use warpui::platform::WindowStyle;
 use warpui_core::elements::tui::{
