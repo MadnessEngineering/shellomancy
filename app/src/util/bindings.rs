@@ -516,11 +516,23 @@ pub fn set_custom_keybinding(binding_name: &str, keystroke: &Keystroke, ctx: &mu
 pub fn reset_keybinding_to_default(binding_name: &str, ctx: &mut AppContext) -> Option<Keystroke> {
     ctx.remove_custom_trigger(binding_name);
     remove_custom_keybinding(binding_name);
+    // Not ours any more, but maybe every Madness app's: a binding the shared
+    // file (~/.madness/keybindings.json) sets goes back to that, and that is
+    // what the settings page should show (editable_bindings reports the
+    // built-in trigger, not the custom one).
+    let shared = crate::keyboard::shared_trigger_for(binding_name);
+    if let Some(ref trigger) = shared {
+        ctx.set_custom_trigger(binding_name.into(), trigger.clone());
+    }
 
-    let default_keystroke = ctx
-        .editable_bindings()
-        .find(|binding| binding.name == binding_name)
-        .and_then(|binding| trigger_to_keystroke(binding.trigger));
+    let default_keystroke = match shared {
+        Some(Trigger::Keystrokes(keystrokes)) => keystrokes.first().cloned(),
+        Some(_) => None,
+        None => ctx
+            .editable_bindings()
+            .find(|binding| binding.name == binding_name)
+            .and_then(|binding| trigger_to_keystroke(binding.trigger)),
+    };
 
     KeybindingChangedNotifier::handle(ctx).update(ctx, |_, ctx| {
         ctx.emit(KeybindingChangedEvent::BindingChanged {

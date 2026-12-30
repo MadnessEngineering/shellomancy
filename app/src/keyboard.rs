@@ -32,9 +32,97 @@ impl UserDefinedKeybinding {
 
 const KEYBINDINGS_FILE_NAME: &str = "keybindings.yaml";
 
-/// Load all stored custom keybindings into the UI framework so that they are used
+/// Shellomancy's actions that are madness-sdk shared actions: spec id → our
+/// binding name. A binding set for one of these in ~/.madness/keybindings.json
+/// (every Madness app reads it) applies here too, unless keybindings.yaml sets
+/// it, which wins. Not here: Settings (⌘, is a fixed binding), the zoom reset,
+/// and the browser-only actions (back, forward, focus-address…).
+pub const SHARED_BINDINGS: &[(&str, &str)] = &[
+    ("new-tab", "workspace:new_tab"),
+    ("close-tab", "workspace:close_active_tab"),
+    ("reopen-closed-tab", "app:reopen_closed_session"),
+    ("new-window", "workspace:new_window"),
+    ("next-tab", "workspace:activate_next_tab"),
+    ("previous-tab", "workspace:activate_prev_tab"),
+    ("select-tab-1", "workspace:activate_first_tab"),
+    ("select-tab-2", "workspace:activate_second_tab"),
+    ("select-tab-3", "workspace:activate_third_tab"),
+    ("select-tab-4", "workspace:activate_fourth_tab"),
+    ("select-tab-5", "workspace:activate_fifth_tab"),
+    ("select-tab-6", "workspace:activate_sixth_tab"),
+    ("select-tab-7", "workspace:activate_seventh_tab"),
+    ("select-tab-8", "workspace:activate_eighth_tab"),
+    ("select-tab-9", "workspace:activate_last_tab"),
+    ("search", "terminal:find"),
+    ("zoom-in", "workspace:increase_zoom"),
+    ("zoom-out", "workspace:decrease_zoom"),
+];
+
+/// The shared layer's bindings under our binding names, from the overrides
+/// read out of ~/.madness/keybindings.json. Ids we don't have (other apps'
+/// actions) are left alone; a binding Warp can't parse is skipped and logged.
+pub fn shared_keybindings_from(
+    overrides: &madness_keys::Overrides,
+) -> Vec<(String, UserDefinedKeybinding)> {
+    SHARED_BINDINGS
+        .iter()
+        .filter_map(|(spec_id, name)| {
+            let binding = match overrides.get(spec_id)? {
+                None => UserDefinedKeybinding::Removed,
+                Some(binding) => match Keystroke::parse(binding.warp()) {
+                    Ok(keystroke) => UserDefinedKeybinding::keystroke(keystroke),
+                    Err(e) => {
+                        log::warn!("Shared keybinding {spec_id} = {binding}: not a Warp keystroke ({e}); skipped");
+                        return None;
+                    }
+                },
+            };
+            Some((name.to_string(), binding))
+        })
+        .collect()
+}
+
+/// The shared layer (~/.madness/keybindings.json), read now. Problems with
+/// the file are logged; it never fails.
+pub fn shared_keybindings() -> Vec<(String, UserDefinedKeybinding)> {
+    let Some(path) = madness_keys::shared_overrides_path() else {
+        return Vec::new();
+    };
+    let (overrides, problems) = madness_keys::read_overrides(&path);
+    for problem in problems {
+        log::warn!("Shared keybindings ({}): {problem}", path.display());
+    }
+    shared_keybindings_from(&overrides)
+}
+
+/// The shared layer's trigger for one binding name, if it sets one: what a
+/// binding goes back to when keybindings.yaml stops setting it.
+#[cfg(not(test))]
+pub fn shared_trigger_for(name: &str) -> Option<Trigger> {
+    shared_keybindings()
+        .into_iter()
+        .find(|(shared_name, _)| shared_name == name)
+        .map(|(_, binding)| match binding {
+            UserDefinedKeybinding::Removed => Trigger::Empty,
+            UserDefinedKeybinding::Keystrokes(keystrokes) => {
+                Trigger::Keystrokes(keystrokes.to_vec())
+            }
+        })
+}
+
+/// Load all stored custom keybindings into the UI framework so that they are used:
+/// the shared layer (~/.madness/keybindings.json) first, then keybindings.yaml,
+/// which wins.
 #[cfg(not(test))]
 pub fn load_custom_keybindings(app: &mut AppContext) {
+    for (name, binding) in shared_keybindings() {
+        match binding {
+            UserDefinedKeybinding::Removed => app.set_custom_trigger(name, Trigger::Empty),
+            UserDefinedKeybinding::Keystrokes(keystrokes) => {
+                app.set_custom_trigger(name, Trigger::Keystrokes(keystrokes.to_vec()))
+            }
+        }
+    }
     if let Some(keybindings) = read_custom_keybindings() {
         for (name, trigger) in keybindings.0 {
             let keybinding_type = UserDefinedKeybinding::try_from(trigger.clone());
@@ -150,6 +238,10 @@ pub fn remove_custom_keybinding<N>(_: N)
 where
     N: AsRef<str>,
 {
+}
+#[cfg(test)]
+pub fn shared_trigger_for(_: &str) -> Option<warpui::keymap::Trigger> {
+    None
 }
 
 /// Struct that represents the full custom keybindings file for (de-)serialization

@@ -77,3 +77,32 @@ fn test_unparsable_persisted_trigger() {
 
     assert!(keybinding.is_err());
 }
+
+#[test]
+fn shared_keybindings_map_spec_ids_to_our_binding_names() {
+    let (overrides, problems) = madness_keys::Overrides::parse(
+        r#"{"next-tab": "CmdOrCtrl+Alt+Right", "new-tab": null, "select-tab-9": "Ctrl+9", "back": "Alt+Left", "show-history": "CmdOrCtrl+2"}"#,
+    )
+    .unwrap();
+    assert!(problems.is_empty());
+    let mut shared = crate::keyboard::shared_keybindings_from(&overrides);
+    shared.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        shared,
+        vec![
+            (
+                "workspace:activate_last_tab".to_string(),
+                UserDefinedKeybinding::keystroke(Keystroke::parse("ctrl-9").unwrap())
+            ),
+            (
+                "workspace:activate_next_tab".to_string(),
+                UserDefinedKeybinding::keystroke(Keystroke::parse("cmdorctrl-alt-right").unwrap())
+            ),
+            (
+                "workspace:new_tab".to_string(),
+                UserDefinedKeybinding::Removed
+            ),
+        ],
+        "back (browser-only) and show-history (Desktop's) aren't ours"
+    );
+}
